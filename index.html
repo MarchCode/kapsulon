@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>KAPSULON — Monochrome Cyber-Industrial HUD Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050505;--plate:#0c0c0c;--recess:#080808;--steel:#151515;--white:#fff;--light:#d4d4d4;--muted:#888;--border:#2c2c2c;
+  --f-mecha:'Orbitron',sans-serif;--f-hud:'Chakra Petch',sans-serif;--f-mono:'JetBrains Mono',monospace;--f-sans:'Inter',sans-serif;
+  --c-plate:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+  --c-notch:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));
+  --c-btn:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+  --c-tag:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0;padding:0;background:#050505;color:#fff;font-family:var(--f-sans);overflow-x:hidden}
+body{background-image:radial-gradient(#242424 1px,transparent 1px),linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:24px 24px,96px 96px,96px 96px}
+body.fx-on::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px)}
+.hidden{display:none!important}
+
+/* TICKER & HUD BARS */
+.ticker{background:#fff;color:#050505;overflow:hidden;white-space:nowrap;padding:5px 0;position:sticky;top:0;z-index:50;font-family:var(--f-mono);font-size:10.5px;font-weight:700;letter-spacing:.12em;border-bottom:2px solid #050505}
+.ticker span{display:inline-block;animation:tick 32s linear infinite;padding-left:100%}
+@keyframes tick{to{transform:translateX(-100%)}}
+.hazard-bar{height:8px;width:100%;background:repeating-linear-gradient(-45deg,#fff 0 8px,#050505 8px 16px);background-size:22.627px 100%;border-top:1px solid #fff;border-bottom:1px solid #fff;position:relative;overflow:hidden}
+body.fx-on .hazard-bar{animation:hazardSlide 2.6s linear infinite}
+.hazard-bar::after{content:"";position:absolute;top:0;bottom:0;left:-35%;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);pointer-events:none}
+body.fx-on .hazard-bar::after{animation:hudSweep 3.8s ease-in-out infinite}
+.hazard-thin{height:6px;width:88px;background:repeating-linear-gradient(-45deg,#fff 0 5px,transparent 5px 10px);background-size:14.142px 100%;opacity:.85}
+body.fx-on .hazard-thin{animation:hazardSlideThin 2.2s linear infinite}
+@keyframes hazardSlide{to{background-position:22.627px 0}}
+@keyframes hazardSlideThin{to{background-position:14.142px 0}}
+@keyframes hudSweep{0%{left:-35%;opacity:0}20%{opacity:1}80%{opacity:1}100%{left:110%;opacity:0}}
+
+.dot-matrix{display:inline-grid;grid-template-columns:repeat(6,4px);gap:3px}
+.dot-matrix i{width:3px;height:3px;background:#fff;display:block}.dot-matrix i.dim{background:#444}
+body.fx-on .dot-matrix i{animation:dotBlink 2.4s ease-in-out infinite}
+body.fx-on .dot-matrix i:nth-child(2n){animation-delay:.4s}
+body.fx-on .dot-matrix i:nth-child(3n){animation-delay:.8s}
+@keyframes dotBlink{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* HERO OVERVIEW HUD ANIMATIONS */
+.hero-plate{position:relative}
+.hero-plate::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,transparent 0%,rgba(255,255,255,.045) 50%,transparent 100%);background-size:100% 140px;opacity:0}
+body.fx-on .hero-plate::before{opacity:1;animation:heroScanLine 5.5s linear infinite}
+.hero-plate::after{content:"";position:absolute;top:0;right:0;width:160px;height:160px;pointer-events:none;z-index:1;background:radial-gradient(circle at top right,rgba(255,255,255,.08),transparent 70%)}
+body.fx-on .hero-plate::after{animation:heroCornerPulse 3.6s ease-in-out infinite}
+.hero-plate > *{position:relative;z-index:3}
+.hero-telemetry-tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:10px;color:#b5b5b5;letter-spacing:.1em}
+.hero-pulse-dot{width:6px;height:6px;border-radius:50%;background:#fff;display:inline-block}
+body.fx-on .hero-pulse-dot{animation:heroDotPulse 1.6s ease-in-out infinite}
+@keyframes heroScanLine{0%{background-position:0 -140px}100%{background-position:0 100%}}
+@keyframes heroCornerPulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes heroDotPulse{0%,100%{opacity:.35;box-shadow:0 0 0 rgba(255,255,255,0)}50%{opacity:1;box-shadow:0 0 8px #fff}}
+
+/* HEADER & WORDMARK */
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 48px}
+.header-shell{max-width:1180px;margin:10px auto;padding:2px;background:#fff;clip-path:var(--c-notch);position:sticky;top:28px;z-index:40;filter:drop-shadow(0 14px 28px rgba(0,0,0,.92))}
+header{background:var(--plate);clip-path:var(--c-notch);padding:12px 18px}
+.hud-top-strip{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:7px;margin-bottom:9px;border-bottom:1px solid var(--border);font-family:var(--f-mono);font-size:10px;color:var(--muted);letter-spacing:.12em;flex-wrap:wrap}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.kps-wordmark{display:inline-flex;flex-direction:column;cursor:pointer;user-select:none;transition:transform .25s,filter .25s}
+.kps-wordmark svg{height:48px;width:auto;max-width:100%;overflow:visible;display:block}
+.kps-wordmark:hover{transform:translateX(3px) scale(1.015);filter:drop-shadow(0 0 12px rgba(255,255,255,.55))}
+.kps-letter-seg{animation:kpsIn .55s cubic-bezier(.16,1,.3,1) both}
+.kps-seg-1{animation-delay:.03s}.kps-seg-2{animation-delay:.07s}.kps-seg-3{animation-delay:.11s}.kps-seg-4{animation-delay:.15s}
+.kps-seg-5{animation-delay:.19s}.kps-seg-6{animation-delay:.23s}.kps-seg-7{animation-delay:.27s}.kps-seg-8{animation-delay:.31s}
+@keyframes kpsIn{0%{transform:translate(-8px,6px)}100%{transform:translate(0,0)}}
+.kps-tri-float{animation:triFloat 2.5s ease-in-out infinite}
+@keyframes triFloat{0%,100%{transform:translateY(0);opacity:.85}50%{transform:translateY(-3px);opacity:1}}
+.kps-wordmark-glint{animation:glintSweep 4.5s ease-in-out infinite}
+@keyframes glintSweep{0%,60%,100%{transform:translateX(-180px);opacity:0}74%{opacity:.75}92%{transform:translateX(680px);opacity:0}}
+.kps-wordmark.pulse-trigger .kps-letter-seg{animation:kpsSnap .32s ease}
+@keyframes kpsSnap{0%,100%{transform:translate(0,0)}45%{transform:translate(4px,-2px)}}
+.kps-micro-row{display:flex;justify-content:space-between;gap:12px;margin-top:2px;padding-right:44px;font-family:var(--f-mono);font-size:6.8px;font-weight:700;line-height:1.15;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+@media(max-width:560px){.kps-wordmark svg{height:36px}.kps-micro-row{font-size:6px;padding-right:28px}}
+.logo small{font-family:var(--f-mono);font-size:9.5px;font-weight:600;display:block;margin-top:5px;letter-spacing:.18em;color:var(--muted)}
+.db-badge{font-family:var(--f-mono);font-size:10px;font-weight:700;padding:5px 10px;background:#fff;color:#050505;clip-path:var(--c-tag);letter-spacing:.1em}
+.lang{display:flex;gap:4px}
+.lang button{background:var(--recess);border:1px solid var(--border);color:var(--muted);font-family:var(--f-mono);font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer}
+.lang button.on{background:#fff;color:#050505;border-color:#fff}
+
+/* NAV & BUTTONS */
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+nav button,.btn{background:var(--steel);color:#fff;border:1px solid var(--border);clip-path:var(--c-btn);padding:8px 13px;font-family:var(--f-hud);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+nav button:hover,.btn:hover{background:#242424;border-color:#fff;transform:translateY(-1px)}
+nav button.active-tab,.btn.primary,.btn.inverted{background:#fff;color:#050505;border-color:#fff;font-weight:800}
+nav button.active-tab:hover,.btn.primary:hover,.btn.inverted:hover{background:#e4e4e4}
+
+/* PLATES & GRIDS */
+.plate-frame{margin:14px 0;padding:1.5px;background:var(--border);clip-path:var(--c-plate);transition:background .2s}
+.plate-frame:hover{background:#666}
+.card{background:var(--plate);clip-path:var(--c-plate);padding:20px;position:relative;overflow:hidden}
+.card-hud-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+h2{font-family:var(--f-mecha);font-size:clamp(16px,2.2vw,21px);font-weight:800;margin:0 0 8px;letter-spacing:.08em;text-transform:uppercase}
+p{line-height:1.55;margin:0 0 11px;color:var(--light);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:4px 11px;background:#fff;color:#050505;font-family:var(--f-mono);font-weight:700;font-size:9.5px;letter-spacing:.1em;clip-path:var(--c-tag)}
+.moves,.lineup{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tier{background:var(--recess);border:1px solid var(--border);clip-path:var(--c-btn);padding:15px;transition:all .16s;position:relative;overflow:hidden}
+.tier > *{position:relative;z-index:2}
+.tier:hover{border-color:#fff;background:#121212;transform:translateY(-2px)}
+.tier-step{font-family:var(--f-mono);font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:.14em;display:block;margin-bottom:4px}
+.tier h3{font-family:var(--f-hud);font-size:15px;font-weight:700;margin:0 0 6px;letter-spacing:.06em;text-transform:uppercase}
+.tier p{font-size:12px;color:var(--muted);margin:0 0 11px}
+
+/* TIER EFFECTS: SPARK ($1), HORIZON ($2 GOLDISH), ETERNITY ($3 GALACTIC UNIVERSE) */
+.t-spark{border-left:4px solid #7dd3fc;background:linear-gradient(155deg,#090c12 0%,#08080a 70%)}
+.t-spark::before{content:"";position:absolute;inset:-20%;pointer-events:none;z-index:1;opacity:.22;background:radial-gradient(circle at 22% 28%,rgba(125,211,252,.65) 0 1.5px,transparent 2px),radial-gradient(circle at 78% 22%,rgba(255,255,255,.8) 0 1.5px,transparent 2px),radial-gradient(circle at 55% 74%,rgba(56,189,248,.6) 0 2px,transparent 2.5px),linear-gradient(125deg,transparent 46%,rgba(186,230,253,.35) 50%,transparent 54%)}
+body.fx-on .t-spark::before{animation:sparkArcPulse 1.8s steps(2,end) infinite}
+.t-spark h3{color:#e0f2fe;text-shadow:0 0 10px rgba(125,211,252,.35)}
+.t-spark .btn.inverted{background:#e0f2fe;color:#050505;border-color:#bae6fd}
+@keyframes sparkArcPulse{0%,100%{opacity:.16;transform:translate(0,0)}50%{opacity:.68;transform:translate(2px,-2px)}}
+
+.t-horizon{border-left:4px solid #f59e0b;background:linear-gradient(135deg,#171105 0%,#0b0905 62%,#1c1304 100%);background-size:220% 220%}
+.t-horizon::before{content:"";position:absolute;inset:-40%;pointer-events:none;z-index:1;opacity:.28;background:linear-gradient(110deg,transparent 35%,rgba(251,191,36,.28) 46%,rgba(254,240,138,.48) 50%,rgba(217,119,6,.24) 54%,transparent 65%)}
+body.fx-on .t-horizon{animation:goldPlateShift 5s ease-in-out infinite}
+body.fx-on .t-horizon::before{animation:goldShimmerSweep 3.4s ease-in-out infinite}
+.t-horizon h3{color:#fde68a;text-shadow:0 0 12px rgba(245,158,11,.42)}
+.t-horizon .btn.primary{background:linear-gradient(90deg,#fbbf24,#fef08a,#f59e0b);color:#050505;border-color:#fde68a}
+@keyframes goldPlateShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes goldShimmerSweep{0%{transform:translateX(-45%) skewX(-12deg);opacity:.15}50%{opacity:.65}100%{transform:translateX(45%) skewX(-12deg);opacity:.15}}
+
+.t-eternity{border-left:4px solid #c084fc;background:radial-gradient(ellipse at 78% 24%,rgba(139,92,246,.34) 0%,transparent 55%),radial-gradient(ellipse at 24% 78%,rgba(56,189,248,.24) 0%,transparent 55%),linear-gradient(155deg,#070514 0%,#0b0720 55%,#05050b 100%)}
+.t-eternity::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.55;background-image:radial-gradient(#ffffff 1.2px,transparent 1.4px),radial-gradient(#e9d5ff 1.6px,transparent 1.8px),radial-gradient(#93c5fd 1px,transparent 1.2px);background-size:46px 46px,78px 78px,32px 32px;background-position:0 0,18px 24px,9px 14px}
+.t-eternity::after{content:"";position:absolute;inset:-45%;pointer-events:none;z-index:1;opacity:.22;background:conic-gradient(from 120deg at 50% 50%,transparent 0deg,rgba(168,85,247,.32) 70deg,transparent 150deg,rgba(99,102,241,.28) 240deg,transparent 360deg)}
+body.fx-on .t-eternity::before{animation:starfieldDrift 14s linear infinite}
+body.fx-on .t-eternity::after{animation:galaxySwirl 22s linear infinite}
+.t-eternity h3{color:#f3e8ff;text-shadow:0 0 12px rgba(192,132,252,.55)}
+.t-eternity .btn.inverted{background:linear-gradient(90deg,#e9d5ff,#ffffff,#bae6fd);color:#050505;border-color:#e9d5ff}
+@keyframes starfieldDrift{0%{background-position:0 0,18px 24px,9px 14px}100%{background-position:92px -46px,96px -54px,64px -32px}}
+@keyframes galaxySwirl{to{transform:rotate(360deg)}}
+
+/* GLOBAL REGISTRY */
+.ranks-showcase{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin:14px 0 18px}
+.rank-tier-card{background:var(--recess);border:1px solid var(--border);clip-path:var(--c-btn);padding:12px 9px;text-align:center;cursor:pointer;transition:all .16s}
+.rank-tier-card:hover,.rank-tier-card.active-filter{border-color:#fff;background:#171717;transform:translateY(-2px)}
+.rank-emblem-wrap{width:56px;height:56px;margin:0 auto 7px}.rank-emblem-wrap svg{width:100%;height:100%}
+.rt-name{font-family:var(--f-mecha);font-size:10.5px;font-weight:800;letter-spacing:.1em;margin-bottom:2px}
+.rt-req{font-family:var(--f-mono);font-size:9.5px;color:var(--muted);line-height:1.3}
+.rt-count{display:inline-block;margin-top:6px;padding:2px 8px;background:#fff;color:#050505;font-family:var(--f-mono);font-size:9px;font-weight:700;clip-path:var(--c-tag)}
+@keyframes emblemFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes emblemSpin{to{transform:rotate(360deg)}}
+@keyframes emblemPulse{0%,100%{opacity:.82}50%{opacity:1}}
+.emblem-float{animation:emblemFloat 3.2s ease-in-out infinite}
+.emblem-spin-slow{transform-origin:50px 50px;animation:emblemSpin 15s linear infinite}
+.emblem-pulse{animation:emblemPulse 2.2s ease-in-out infinite}
+.lb-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:10px 13px;background:var(--recess);border:1px solid var(--border)}
+.lb-list{display:flex;flex-direction:column;gap:7px}
+.lb-row{display:grid;grid-template-columns:50px 40px 1.55fr auto 1.15fr 112px;align-items:center;gap:10px;background:var(--recess);border:1px solid var(--border);clip-path:var(--c-btn);padding:10px 13px;cursor:pointer;transition:all .15s}
+.lb-row:hover{border-color:#fff;background:#161616;transform:translateX(3px)}
+.lb-row.top-1{border-left:5px solid #fff;background:#141414}.lb-row.top-2{border-left:5px solid #a3a3a3}.lb-row.top-3{border-left:5px solid #737373}
+.lb-pos{font-family:var(--f-mecha);font-size:12px;font-weight:800;text-align:center}
+.lb-mini-badge{width:34px;height:34px}
+.lb-user b{font-family:var(--f-hud);font-size:14px;font-weight:700;display:block}.lb-user small{font-family:var(--f-mono);font-size:10px;color:var(--muted)}
+.lb-rank-pill{font-family:var(--f-mono);font-size:9px;font-weight:700;padding:3px 8px;border:1px solid #fff;display:inline-block;letter-spacing:.08em}
+.lb-reactions{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:10px;font-weight:700;background:#121215;border:1px solid var(--border);padding:4px 8px}
+.lb-rx-item{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.lb-timer{font-family:var(--f-mono);font-size:10.5px;font-weight:700;background:#171717;padding:4px 7px;border:1px solid var(--border);text-align:center}
+@media(max-width:880px){.lb-row{grid-template-columns:40px 34px 1fr auto;gap:8px;padding:8px}.lb-hide-sm{display:none}}
+
+/* COUNTRY VAULT MATRIX */
+.country-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;margin:10px 0 12px}
+.c-btn{background:var(--recess);color:#fff;border:1px solid var(--border);clip-path:var(--c-btn);padding:9px 11px;cursor:pointer;text-align:left;transition:all .15s}
+.c-btn:hover{border-color:#fff;background:#161616}
+.c-btn.active{background:#fff;color:#050505;border-color:#fff}
+.c-btn strong{display:block;font-family:var(--f-hud);font-size:12.5px;font-weight:700}.c-btn span{font-family:var(--f-mono);font-size:9.5px;opacity:.75;margin-top:2px;display:block}
+.vault-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:9px 11px;background:var(--recess);border:1px solid var(--border)}
+.vault-tools input,.vault-tools select{width:auto;min-width:140px;padding:7px 9px;font-size:11.5px;font-family:var(--f-mono)}
+.block-banner{background:#fff;color:#050505;padding:9px 13px;font-family:var(--f-mono);font-size:10.5px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;letter-spacing:.06em}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+@media(max-width:920px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:520px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}}
+.spot{aspect-ratio:1/1.05;border:1px solid var(--border);background:var(--recess);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);display:flex;flex-direction:column;justify-content:space-between;padding:4px;cursor:pointer;transition:all .14s;position:relative;overflow:hidden}
+.spot:hover{border-color:#fff;transform:translateY(-2px);background:#171717}
+.spot.open-spot{border-style:dashed;align-items:center;justify-content:center}
+.spot.open-spot .open-num{font-family:var(--f-mono);font-size:9px;font-weight:700;color:var(--muted)}
+.spot.open-spot .open-plus{font-family:var(--f-mecha);font-size:13px;color:#fff;margin:2px 0}
+.spot.open-spot .open-lbl{font-family:var(--f-mono);font-size:7.5px;font-weight:700;color:var(--muted);letter-spacing:.1em}
+.spot.claimed{border-color:#555;background:#111}.spot.claimed.eternity{border-color:#fff}
+.spot-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-size:8.5px;font-weight:700}
+.spot-cc{color:#050505;background:#fff;padding:1px 3px;font-size:7px}
+.spot-ico{width:28px;height:28px;margin:auto;display:flex;align-items:center;justify-content:center}.spot-ico svg{width:100%;height:100%}
+.spot-plate{background:#fff;color:#050505;padding:1.5px 3px;font-family:var(--f-mono);font-size:7.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+
+/* 3D CYBER-HUD ARMOR PLATE CARD (FULL SIZE FOR MODAL, HALF SIZE IN GALLERY) */
+.cat-bar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.cat-btn{background:var(--recess);color:var(--light);border:1px solid var(--border);clip-path:var(--c-btn);padding:7px 12px;font-family:var(--f-mono);font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.08em;transition:all .15s}
+.cat-btn:hover{border-color:#fff;color:#fff}
+.cat-btn.active{background:#fff;color:#050505;border-color:#fff}
+
+.hud-card{width:100%;max-width:340px;perspective:1300px;cursor:pointer;user-select:none;margin:0 auto;color:#fff}
+.hud-card-inner{position:relative;width:100%;aspect-ratio:3/4.38;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.22,1,.36,1)}
+.hud-card.flipped .hud-card-inner{transform:rotateY(180deg)}
+.hud-card-face{
+  position:absolute;inset:0;backface-visibility:hidden;background:#070708;border:2px solid var(--plate-accent,#fff);
+  clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 13px,100% calc(100% - 13px),calc(100% - 13px) 100%,13px 100%,0 calc(100% - 13px),0 13px);
+  box-shadow:0 18px 36px rgba(0,0,0,.92);overflow:hidden;padding:8px;display:flex;flex-direction:column;justify-content:space-between;
+}
+.hud-card-face.back{transform:rotateY(180deg)}
+.hud-card-face::before,.hud-card-face::after,.foil-glare{content:"";position:absolute;inset:0;pointer-events:none}
+.foil-glare{z-index:9;mix-blend-mode:overlay;opacity:0;transition:opacity .2s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.95) 0%,rgba(255,255,255,.3) 26%,transparent 65%)}
+.hud-card:hover .foil-glare{opacity:1}
+body:not(.fx-on) .hud-card-face::before,body:not(.fx-on) .hud-card-face::after,body:not(.fx-on) .foil-glare{animation:none!important;opacity:.2}
+.hud-card.chassis-spark .hud-card-face{--plate-accent:#bae6fd}
+.hud-card.chassis-horizon .hud-card-face{--plate-accent:#fde68a}
+.hud-card.chassis-eternity .hud-card-face{--plate-accent:#e9d5ff;box-shadow:0 0 24px rgba(192,132,252,.28),0 18px 36px rgba(0,0,0,.95)}
+
+.hud-circuit-frame{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.hud-plate-top{position:relative;z-index:4;background:var(--plate-accent,#fff);color:#050505;height:20px;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,calc(50% + 22px) 100%,calc(50% + 14px) 62%,calc(50% - 14px) 62%,calc(50% - 22px) 100%,9px 100%);display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.hud-top-haz{width:28%;height:7px;background:repeating-linear-gradient(-55deg,#050505 0 4px,transparent 4px 8px)}
+.hud-top-rivets{display:flex;align-items:center;gap:10px;margin-bottom:3px}.hud-top-rivets i{width:4.5px;height:4.5px;border-radius:50%;background:#050505;display:block}
+.hud-title-zone{position:relative;z-index:4;text-align:center;padding:3px 8px 2px}
+.hud-main-title{font-family:var(--f-mecha);font-size:11px;font-weight:900;letter-spacing:.08em;color:#fff;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 8px rgba(255,255,255,.5)}
+.hud-sub-row{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:3px;padding:0 4px}
+.hud-diag-arrow{font-family:var(--f-mono);font-size:11px;font-weight:900;color:#fff;line-height:1}
+.hud-collab-pill{background:var(--plate-accent,#fff);color:#050505;font-family:var(--f-mono);font-size:7.5px;font-weight:800;letter-spacing:.09em;padding:2px 10px;clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 100%,0 100%);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:85%}
+.hud-pixel-wave{width:22px;height:6px;background-image:radial-gradient(#fff 1.1px,transparent 1.1px);background-size:4px 4px;opacity:.85}
+
+.hud-mid-chamber{position:relative;z-index:4;flex:1;display:grid;grid-template-columns:16px 1fr 36px;gap:4px;align-items:stretch;margin:3px;min-height:0}
+.hud-left-wing{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 0}
+.hud-left-tab{background:var(--plate-accent,#fff);color:#050505;writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--f-mono);font-size:6.5px;font-weight:800;letter-spacing:.12em;padding:8px 2px;clip-path:polygon(0 4px,100% 0,100% 100%,0 calc(100% - 4px))}
+.hud-vert-dots{display:flex;flex-direction:column;gap:3px}.hud-vert-dots i{width:2.5px;height:2.5px;background:#fff;opacity:.75;display:block}
+.hud-core-display{position:relative;background:rgba(6,6,8,.82);backdrop-filter:blur(2px);border:1.5px solid rgba(255,255,255,.7);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px;box-shadow:inset 0 0 22px rgba(0,0,0,.92);overflow:hidden}
+.hud-chip-corner{position:absolute;top:5px;right:6px;width:18px;height:18px;opacity:.85}
+.hud-micro-col{position:absolute;right:4px;top:28px;bottom:28px;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--f-mono);font-size:5px;color:#888;pointer-events:none}
+.hud-sigil-wrap{width:88px;height:88px;margin:auto;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 11px var(--core-glow,rgba(255,255,255,.65)))}
+.hud-sigil-wrap svg{width:100%;height:100%}
+.hud-bracket-plate{position:relative;border:1px solid #fff;padding:2px 8px;font-family:var(--f-hud);font-size:9px;font-weight:700;letter-spacing:.07em;color:#fff;background:rgba(5,5,5,.92);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hud-bracket-plate::before,.hud-bracket-plate::after{content:"";position:absolute;width:3.5px;height:3.5px;background:#fff;top:-2px}
+.hud-bracket-plate::before{left:-2px}.hud-bracket-plate::after{right:-2px}
+.hud-sub-caption{font-family:var(--f-mono);font-size:6.5px;font-weight:700;letter-spacing:.09em;color:#e5e5e5;margin-top:2px;text-transform:uppercase}
+.hud-right-wing{background:var(--plate-accent,#fff);color:#050505;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 10px,100% calc(100% - 12px),calc(100% - 10px) 100%,8px 100%,0 calc(100% - 10px),0 14px);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 2px}
+.hud-wing-rivet{width:5.5px;height:5.5px;border-radius:50%;background:#050505}
+.hud-wing-text{writing-mode:vertical-rl;font-family:var(--f-mono);font-size:7px;font-weight:800;letter-spacing:.12em;color:#050505;text-transform:uppercase}
+
+.hud-lower-assembly{position:relative;z-index:4;margin:2px 3px 2px}
+.hud-af-strip{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-bottom:2px;padding-right:5px}
+.hud-af-box{background:#121215;border:1px solid #fff;padding:1px 6px;font-family:var(--f-mono);font-size:6.5px;font-weight:700;letter-spacing:.09em;color:#fff;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.hud-lower-armor{background:var(--plate-accent,#fff);color:#050505;padding:6px 6px 4px;clip-path:polygon(10px 0,42% 0,48% 10px,calc(100% - 8px) 10px,100% 18px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 10px)}
+.hud-msg-inset{background:#09090b;color:#fff;border:1.5px solid #050505;clip-path:polygon(8px 0,calc(100% - 14px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 9px));padding:7px 9px 6px;margin-top:2px;text-align:left}
+.hud-msg-text{font-family:var(--f-sans);font-size:9.5px;line-height:1.38;color:#f5f5f5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
+.hud-msg-meta{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-top:4px;padding-top:3px;border-top:1px solid #27272a;font-family:var(--f-mono);font-size:7.5px;font-weight:700;color:#fff}
+.txbar{height:3.5px;background:#27272a;overflow:hidden;margin-top:3px}.txfill{height:100%;background:#fff;transition:width .5s}
+
+/* FULL-CHAMBER MULTIMEDIA VIEWPORT & HUD AUDIO PLAYER ON PRESENTATION CARD */
+.hud-core-display.has-full-media{padding:0}
+.hud-core-display.has-full-media > .hud-chip-corner,
+.hud-core-display.has-full-media > .hud-micro-col,
+.hud-core-display.has-full-media > div:last-child{display:none}
+.hud-media-frame{position:relative;width:100%;height:100%;flex:1;margin:0;border:none;background:#050505;overflow:hidden;display:flex;align-items:center;justify-content:center;clip-path:none}
+.hud-media-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.hud-media-toggle{position:absolute;top:6px;left:6px;z-index:6;background:rgba(5,5,5,.88);color:#fff;border:1px solid #fff;font-family:var(--f-mono);font-size:6.5px;font-weight:800;padding:2.5px 6px;cursor:pointer;letter-spacing:.08em;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.hud-media-toggle:hover{background:#fff;color:#050505}
+.hud-audio-bar{display:flex;align-items:center;gap:6px;background:#050505;border:1px solid #fff;padding:4px 6px;margin-top:4px;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.hud-audio-btn{background:#fff;color:#050505;border:none;font-family:var(--f-mono);font-size:7.5px;font-weight:800;padding:3px 6px;cursor:pointer;letter-spacing:.06em;flex-shrink:0}
+.hud-audio-btn:hover{background:#d4d4d4}
+.hud-eq{display:flex;align-items:flex-end;gap:2px;height:11px;flex:1}
+.hud-eq i{display:block;width:3px;height:3px;background:#fff;transition:height .15s}
+.hud-audio-bar.playing .hud-eq i{animation:eqPulse .45s ease-in-out infinite alternate}
+.hud-audio-bar.playing .hud-eq i:nth-child(2){animation-delay:.12s}
+.hud-audio-bar.playing .hud-eq i:nth-child(3){animation-delay:.24s}
+.hud-audio-bar.playing .hud-eq i:nth-child(4){animation-delay:.08s}
+.hud-audio-bar.playing .hud-eq i:nth-child(5){animation-delay:.19s}
+@keyframes eqPulse{0%{height:2px}100%{height:11px}}
+.hud-audio-time{font-family:var(--f-mono);font-size:6.5px;font-weight:700;color:#d4d4d4;white-space:nowrap}
+
+/* MEDIA UPLOAD CONSOLE IN CHECKOUT MODAL */
+.media-vault-box{margin-top:8px;padding:11px;background:var(--recess);border:1px solid var(--border);clip-path:var(--c-btn)}
+.media-slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+@media(max-width:560px){.media-slot-grid{grid-template-columns:1fr}}
+.media-slot{border:1px dashed #444;background:#0a0a0c;padding:9px;position:relative}
+.media-slot.unlocked{border-style:solid;border-color:#fff}
+.media-slot.locked{opacity:.58}
+.media-slot-hdr{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-size:9px;font-weight:700;margin-bottom:6px;letter-spacing:.08em}
+.media-badge-lock{background:#222;color:#aaa;padding:2px 6px;font-size:8px}
+.media-badge-open{background:#fff;color:#050505;padding:2px 6px;font-size:8px}
+.media-preview-thumb{margin-top:6px;max-height:74px;width:100%;object-fit:cover;border:1px solid #fff;display:none}
+.rec-btn{background:#18181b;color:#fff;border:1px solid #fff;font-family:var(--f-mono);font-size:9.5px;font-weight:700;padding:7px 9px;cursor:pointer;width:100%;margin-top:6px;transition:all .15s}
+.rec-btn:hover:not(:disabled){background:#27272a}
+.rec-btn:disabled{opacity:.38;cursor:not-allowed;border-color:#444;color:#777}
+.rec-btn.recording{background:#fff;color:#050505;border-color:#fff;animation:pulseCore 1s infinite}
+
+.hud-plate-footer{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-top:4px;padding:1px 2px 0;font-family:var(--f-mono);font-size:6.5px;font-weight:800;color:#050505}
+.hud-footer-icons{display:flex;align-items:center;gap:4px}
+.hud-back-chamber{position:relative;z-index:4;flex:1;margin:4px 3px;background:rgba(8,8,10,.95);border:1.5px solid #fff;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);padding:10px;display:flex;flex-direction:column;justify-content:space-between;text-align:left}
+.hud-back-scroll{font-family:var(--f-sans);font-size:11px;line-height:1.45;color:#fff;max-height:145px;overflow-y:auto;padding:7px;background:#111114;border:1px solid #2e2e2e;margin:5px 0}
+
+/* HALF-SIZE GALLERY OVERRIDES FOR CRYO-CORES (24) */
+.bg-gallery.cores-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px;margin-top:12px}
+.cores-grid .hud-card{max-width:185px}
+.cores-grid .hud-card-face{padding:5px;border-width:1.5px;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
+.cores-grid .hud-plate-top{height:12px;padding:0 8px}
+.cores-grid .hud-top-haz{height:4px}
+.cores-grid .hud-top-rivets{gap:6px;margin-bottom:1px}.cores-grid .hud-top-rivets i{width:3px;height:3px}
+.cores-grid .hud-title-zone{padding:2px 4px 1px}
+.cores-grid .hud-main-title{font-size:7.5px;letter-spacing:.05em}
+.cores-grid .hud-sub-row{margin-top:2px;padding:0 2px}
+.cores-grid .hud-diag-arrow{font-size:8px}
+.cores-grid .hud-collab-pill{font-size:5.5px;padding:1.5px 6px;letter-spacing:.06em}
+.cores-grid .hud-pixel-wave{width:14px;height:4px;background-size:3px 3px}
+.cores-grid .hud-mid-chamber{grid-template-columns:11px 1fr 22px;gap:3px;margin:2px}
+.cores-grid .hud-left-wing{padding:3px 0}
+.cores-grid .hud-left-tab{font-size:5px;padding:5px 1px;letter-spacing:.08em}
+.cores-grid .hud-vert-dots{gap:2px}.cores-grid .hud-vert-dots i{width:2px;height:2px}
+.cores-grid .hud-core-display{padding:4px 3px;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)}
+.cores-grid .hud-chip-corner{width:11px;height:11px;top:3px;right:4px}
+.cores-grid .hud-micro-col{display:none}
+.cores-grid .hud-sigil-wrap{width:42px;height:42px}
+.cores-grid .hud-bracket-plate{font-size:6.2px;padding:1.5px 4px;letter-spacing:.04em}
+.cores-grid .hud-bracket-plate::before,.cores-grid .hud-bracket-plate::after{width:2.5px;height:2.5px;top:-1.5px}
+.cores-grid .hud-sub-caption{font-size:5px;margin-top:1.5px;letter-spacing:.05em}
+.cores-grid .hud-right-wing{padding:4px 1px}
+.cores-grid .hud-wing-rivet{width:3.5px;height:3.5px}
+.cores-grid .hud-wing-text{font-size:5px;letter-spacing:.08em}
+.cores-grid .hud-lower-assembly{margin:1px 2px}
+.cores-grid .hud-af-strip{margin-bottom:1px;padding-right:3px}
+.cores-grid .hud-af-box{font-size:5px;padding:1px 4px}
+.cores-grid .hud-lower-armor{padding:4px 4px 3px}
+.cores-grid .hud-msg-inset{padding:4px 5px 3px;margin-top:1px}
+.cores-grid .hud-msg-text{font-size:6.2px;line-height:1.25;-webkit-line-clamp:2;min-height:16px}
+.cores-grid .hud-msg-meta{font-size:5.2px;margin-top:2px;padding-top:2px}
+.cores-grid .txbar{height:2px;margin-top:2px}
+.cores-grid .hud-plate-footer{font-size:5px;margin-top:2px}
+.cores-grid .hud-plate-footer svg{height:7px;width:auto}
+.cores-grid .hud-back-chamber{padding:6px;margin:2px}
+.cores-grid .hud-back-scroll{font-size:6.5px;line-height:1.3;max-height:66px;padding:4px;margin:3px 0}
+
+/* 24 EXAGGERATED CRYO-CORE SHADERS */
+@keyframes holoShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes spinFast{to{transform:rotate(360deg)}}
+@keyframes pulseCore{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes dripBlood{0%{background-position:0 0,0 0}100%{background-position:0 60px,0 90px}}
+@keyframes floatSparkle{0%{background-position:0 0,30px 40px}100%{background-position:60px -80px,90px -40px}}
+@keyframes windSweep{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes magmaPulse{0%,100%{filter:brightness(1) contrast(1.1)}50%{filter:brightness(1.35) contrast(1.3)}}
+
+.bg-0{background:radial-gradient(circle at 50% 42%,#fef08a 0%,#f97316 24%,#be123c 52%,#09090b 85%);--core-glow:#fb923c}
+.bg-0::before{inset:-40%;background:conic-gradient(from 0deg,transparent,rgba(251,146,60,.45),transparent,rgba(254,240,138,.4),transparent);animation:spinFast 9s linear infinite;z-index:1}
+.bg-1{background:radial-gradient(circle at 50% 45%,#000 18%,#f59e0b 23%,#7c2d12 36%,#050505 75%);--core-glow:#f59e0b}
+.bg-1::before{inset:-30%;background:conic-gradient(from 45deg,rgba(245,158,11,.5),transparent 35%,rgba(255,255,255,.35) 50%,transparent 75%);animation:spinFast 6s linear infinite;z-index:1}
+.bg-2{background:linear-gradient(135deg,#09090b,#311042,#be185d,#0284c7,#09090b);background-size:300% 300%;animation:holoShift 5s ease infinite;--core-glow:#ec4899}
+.bg-2::after{background-image:radial-gradient(#fff 1.5px,transparent 1.5px),radial-gradient(#f472b6 2px,transparent 2px);background-size:38px 38px,64px 64px;animation:floatSparkle 7s linear infinite;opacity:.75;z-index:1}
+.bg-3{background:radial-gradient(circle at 50% 45%,#e0f2fe 0%,#0284c7 30%,#1e1b4b 70%,#050505 100%);--core-glow:#38bdf8}
+.bg-3::before{background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.38) 0deg 3deg,transparent 3deg 15deg);animation:spinFast 4s linear infinite;z-index:1}
+
+.bg-4{background:linear-gradient(0deg,#fef08a 0%,#ea580c 32%,#991b1b 68%,#09090b 100%);animation:magmaPulse 2.8s ease-in-out infinite;--core-glow:#f97316}
+.bg-4::after{background-image:radial-gradient(#fde047 2px,transparent 2px),radial-gradient(#fb923c 3px,transparent 3px);background-size:32px 48px,54px 72px;animation:floatSparkle 3.5s linear infinite;z-index:1}
+.bg-5{background:linear-gradient(180deg,#082f49 0%,#0284c7 45%,#06b6d4 75%,#ecfeff 100%);background-size:200% 200%;animation:holoShift 4.5s ease infinite;--core-glow:#22d3ee}
+.bg-5::after{background:repeating-radial-gradient(circle at 50% 45%,transparent 0 18px,rgba(255,255,255,.28) 19px 21px);animation:pulseCore 3s ease-in-out infinite;z-index:1}
+.bg-6{background:linear-gradient(135deg,#0f172a,#334155,#94a3b8,#e2e8f0,#0f172a);background-size:280% 280%;animation:holoShift 3.5s ease infinite;--core-glow:#e2e8f0}
+.bg-6::before{background:repeating-linear-gradient(-25deg,transparent 0 14px,rgba(255,255,255,.38) 15px 18px,transparent 19px 36px);background-size:200% 200%;animation:windSweep 2.4s linear infinite;z-index:1}
+.bg-7{background:linear-gradient(135deg,#1c1917,#78350f,#d97706,#292524,#0c0a09);background-size:250% 250%;animation:holoShift 6s ease infinite;--core-glow:#f59e0b}
+.bg-7::after{background:repeating-linear-gradient(60deg,rgba(251,191,36,.25) 0 2px,transparent 2px 24px),repeating-linear-gradient(-60deg,rgba(251,191,36,.2) 0 2px,transparent 2px 24px);z-index:1}
+.bg-8{background:linear-gradient(160deg,#052e16 0%,#15803d 48%,#84cc16 85%,#052e16 100%);background-size:240% 240%;animation:holoShift 5.5s ease infinite;--core-glow:#a3e635}
+.bg-8::after{background-image:radial-gradient(#bef264 2.5px,transparent 2.5px),radial-gradient(#fef08a 1.8px,transparent 1.8px);background-size:42px 42px,68px 68px;animation:floatSparkle 6s linear infinite;z-index:1}
+.bg-9{background:linear-gradient(135deg,#ecfeff,#67e8f9,#0284c7,#1e3a8a);background-size:250% 250%;animation:holoShift 5s ease infinite;--core-glow:#67e8f9}
+.bg-9::before{background:repeating-conic-gradient(from 15deg,rgba(255,255,255,.32) 0deg 10deg,transparent 10deg 30deg);z-index:1}
+
+.bg-10{background:linear-gradient(180deg,#022c22 0%,#065f46 50%,#10b981 100%);--core-glow:#34d399}
+.bg-10::after{background-image:repeating-linear-gradient(90deg,rgba(52,211,153,.35) 0 2px,transparent 2px 14px),repeating-linear-gradient(0deg,rgba(16,185,129,.4) 0 4px,transparent 4px 12px);animation:dripBlood 2.5s linear infinite;z-index:1}
+.bg-11{background:linear-gradient(135deg,#1e1b4b,#6d28d9,#d946ef,#06b6d4);background-size:300% 300%;animation:holoShift 3s ease infinite;--core-glow:#e879f9}
+.bg-11::before{background:repeating-linear-gradient(45deg,rgba(255,255,255,.3) 0 3px,transparent 3px 18px);animation:windSweep 1.8s linear infinite;z-index:1}
+.bg-12{background:linear-gradient(125deg,#18181b,#f43f5e,#eab308,#10b981,#3b82f6,#a855f7,#18181b);background-size:360% 360%;animation:holoShift 3.2s ease infinite;--core-glow:#ffffff}
+.bg-12::before{inset:-45%;background:conic-gradient(from 0deg,rgba(255,255,255,.28),transparent,rgba(255,255,255,.28),transparent);animation:spinFast 8s linear infinite;z-index:1}
+.bg-13{background:linear-gradient(135deg,#422006,#ca8a04,#fef08a,#b45309,#1c1917);background-size:280% 280%;animation:holoShift 4s ease infinite;--core-glow:#fde047}
+
+.bg-14{background:linear-gradient(135deg,#fdf2f8,#fbcfe8,#f472b6,#db2777);background-size:240% 240%;animation:holoShift 4.5s ease infinite;--core-glow:#f9a8d4}
+.bg-14::after{background-image:radial-gradient(#fff 3px,transparent 3px),radial-gradient(#fce7f3 4px,transparent 4px);background-size:36px 44px,58px 66px;animation:dripBlood 5s linear infinite;z-index:1}
+.bg-15{background:linear-gradient(135deg,#f5d0fe,#c084fc,#60a5fa,#fef08a);background-size:280% 280%;animation:holoShift 4s ease infinite;--core-glow:#e879f9}
+.bg-15::after{background-image:radial-gradient(#fff 2.5px,transparent 2.5px),radial-gradient(#fef08a 3px,transparent 3px);background-size:30px 30px,52px 52px;animation:floatSparkle 4s linear infinite;z-index:1}
+.bg-16{background:repeating-linear-gradient(-45deg,#ff7eb9 0 16px,#7afcff 16px 32px,#feff9c 32px 48px);background-size:200% 200%;animation:holoShift 4s linear infinite;--core-glow:#ff7eb9}
+.bg-17{background:linear-gradient(160deg,#ffe4e6,#fda4af,#c4b5fd,#818cf8);background-size:250% 250%;animation:holoShift 5s ease infinite;--core-glow:#fda4af}
+.bg-17::after{background-image:radial-gradient(#fff 2px,transparent 2px);background-size:26px 26px;animation:floatSparkle 5s linear infinite;z-index:1}
+
+.bg-18{background:linear-gradient(180deg,#450a0a 0%,#991b1b 45%,#dc2626 78%,#09090b 100%);animation:magmaPulse 2.4s ease-in-out infinite;--core-glow:#ef4444}
+.bg-18::after{background-image:radial-gradient(ellipse 6px 14px at 20% 20%,#ef4444 50%,transparent 52%),radial-gradient(ellipse 5px 18px at 72% 40%,#dc2626 50%,transparent 52%),radial-gradient(ellipse 7px 12px at 48% 70%,#b91c1c 50%,transparent 52%);background-size:60px 80px,85px 110px;animation:dripBlood 2.8s linear infinite;z-index:1}
+.bg-19{background:radial-gradient(circle at 50% 45%,#be123c 0%,#4c0519 48%,#09090b 90%);--core-glow:#fb7185}
+.bg-19::after{background:repeating-radial-gradient(circle at 30% 35%,rgba(244,63,94,.32) 0 6px,transparent 7px 18px),repeating-radial-gradient(circle at 70% 65%,rgba(190,18,60,.35) 0 8px,transparent 9px 22px);animation:pulseCore 2.2s ease-in-out infinite;z-index:1}
+.bg-20{background:linear-gradient(135deg,#09090b,#7f1d1d,#4c1d95,#991b1b,#050505);background-size:280% 280%;animation:holoShift 3.5s ease infinite;--core-glow:#f43f5e}
+.bg-20::before{background:repeating-linear-gradient(35deg,rgba(239,68,68,.28) 0 3px,transparent 3px 16px),repeating-linear-gradient(-55deg,rgba(168,85,247,.25) 0 2px,transparent 2px 14px);z-index:1}
+.bg-21{background:radial-gradient(circle at 50% 45%,#ef4444 0%,#7f1d1d 35%,#09090b 78%);animation:magmaPulse 3s ease-in-out infinite;--core-glow:#ef4444}
+.bg-22{background:linear-gradient(135deg,#09090b,#365314,#84cc16,#1a2e05);background-size:260% 260%;animation:holoShift 4s ease infinite;--core-glow:#a3e635}
+.bg-22::after{background-image:radial-gradient(#bef264 3px,transparent 3.5px),radial-gradient(#65a30d 5px,transparent 5.5px);background-size:44px 64px,74px 92px;animation:dripBlood 3.4s linear infinite;z-index:1}
+.bg-23{background:radial-gradient(circle at 50% 45%,#ffffff 0%,#dc2626 16%,#050505 42%,#000000 100%);--core-glow:#ef4444}
+.bg-23::before{inset:-35%;background:conic-gradient(from 0deg,rgba(220,38,38,.4),transparent 40%,rgba(255,255,255,.25) 50%,transparent 85%);animation:spinFast 7s linear infinite;z-index:1}
+
+/* MODALS & FORMS */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.9);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:14px;z-index:100}
+.modal.open{display:flex}
+.box-frame{width:100%;max-width:740px;padding:2px;background:#fff;clip-path:var(--c-notch)}
+.box{background:var(--plate);clip-path:var(--c-notch);padding:20px;max-height:90vh;overflow:auto;color:#fff}
+.present{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:stretch}
+@media(max-width:680px){.present{grid-template-columns:1fr}}
+.present-left{background:var(--recess);border:1px solid var(--border);padding:16px;display:flex;flex-direction:column;justify-content:space-between}
+.present-left h3{font-family:var(--f-mecha);font-size:16px;font-weight:800;margin:0 0 8px}
+.present-left .meta{font-size:12px;color:var(--light);line-height:1.55;margin-bottom:12px}
+.present-right{display:flex;align-items:center;justify-content:center}
+label{font-family:var(--f-mono);font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;display:block;margin:10px 0 4px}
+input,textarea,select{width:100%;padding:9px 11px;border:1px solid var(--border);background:var(--recess);color:#fff;font:inherit;font-size:13px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#fff}
+.tier-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tier-opt{border:1px solid var(--border);background:var(--recess);padding:9px;cursor:pointer;text-align:center;font-size:11px;color:var(--light)}
+.tier-opt.sel{background:#fff;color:#050505;border-color:#fff;font-weight:700}
+.paypal-box{margin:10px 0;padding:12px;border:1px solid #fff;background:#fff;color:#050505;text-align:center}
+.pay-status{font-family:var(--f-mono);font-size:10px;font-weight:700;color:#111;margin-top:6px}
+.like{background:var(--steel);border:1px solid var(--border);clip-path:var(--c-btn);padding:6px 11px;cursor:pointer;font-family:var(--f-mono);font-size:10px;font-weight:700;color:#fff;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.like:hover{border-color:#fff;background:#242424}
+.like.active-eye{background:#fff;color:#050505;border-color:#fff;font-weight:800}
+</style>
+</head>
+<body class="fx-on">
+
+<div class="ticker"><span id="tickerText">/// KPS-001.225.2026 /// KAPSULON MONOCHROME CYBER-INDUSTRIAL VAULT ONLINE /// 0 SEALED • 10,000 AVAILABLE /// 10 NATIONS = 10,000 LOCKERS /// 24 COLLECTIBLE CYBER-HUD CRYO-CORES</span></div>
+
+<div class="header-shell">
+<header>
+  <div class="hud-top-strip">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span>[+] UNIT // KPS-001.225.2026</span>
+      <span class="dot-matrix"><i></i><i></i><i class="dim"></i><i></i><i></i><i class="dim"></i><i></i><i class="dim"></i><i></i><i></i><i class="dim"></i><i></i></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <svg width="90" height="14" viewBox="0 0 96 16" fill="#ffffff" aria-label="Serial Barcode">
+        <rect x="0" y="0" width="3" height="16"/><rect x="5" y="0" width="1" height="16"/><rect x="9" y="0" width="4" height="16"/>
+        <rect x="16" y="0" width="2" height="16"/><rect x="20" y="0" width="1" height="16"/><rect x="24" y="0" width="5" height="16"/>
+        <rect x="32" y="0" width="2" height="16"/><rect x="37" y="0" width="1" height="16"/><rect x="41" y="0" width="3" height="16"/>
+        <rect x="47" y="0" width="4" height="16"/><rect x="54" y="0" width="1" height="16"/><rect x="58" y="0" width="2" height="16"/>
+        <rect x="63" y="0" width="5" height="16"/><rect x="71" y="0" width="1" height="16"/><rect x="75" y="0" width="3" height="16"/>
+        <rect x="81" y="0" width="2" height="16"/><rect x="86" y="0" width="4" height="16"/><rect x="93" y="0" width="3" height="16"/>
+      </svg>
+      <span>&gt;&gt; SECURE ARCHIVE NODE</span>
+    </div>
+  </div>
+
+  <div class="top">
+    <div>
+      <div class="logo">
+        <div class="kps-wordmark" title="KAPSULON — Click to Pulse" onclick="this.classList.remove('pulse-trigger');void this.offsetWidth;this.classList.add('pulse-trigger')" aria-label="KAPSULON">
+          <svg viewBox="0 0 650 96" role="img" aria-label="KAPSULON">
+            <defs>
+              <linearGradient id="kpsMechaGlint" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#050505" stop-opacity="0"/>
+                <stop offset="50%" stop-color="#050505" stop-opacity="0.72"/>
+                <stop offset="100%" stop-color="#050505" stop-opacity="0"/>
+              </linearGradient>
+              <clipPath id="kpsFullGlyphClip">
+                <path d="M 38,14 L 54,14 L 22,68 L 6,68 Z M 59,14 L 78,14 L 51,38 L 64,68 L 46,68 L 36,44 Z M 88,14 L 154,14 L 122,68 L 106,68 L 129,29 L 97,29 L 74,68 L 58,68 Z M 94,40 L 120,40 L 112,53 L 86,53 Z M 164,14 L 224,14 L 204,48 L 162,48 L 150,68 L 132,68 Z M 234,14 L 296,14 L 288,28 L 244,28 L 238,37 L 284,37 L 266,68 L 202,68 L 210,54 L 256,54 L 262,46 L 216,46 Z M 306,14 L 324,14 L 301,53 L 336,53 L 359,14 L 377,14 L 345,68 L 274,68 Z M 388,14 L 406,14 L 382,54 L 434,54 L 426,68 L 356,68 Z M 452,14 L 518,14 L 486,68 L 420,68 Z M 528,14 L 546,14 L 560,42 L 577,14 L 595,14 L 563,68 L 547,68 L 533,40 L 516,68 L 498,68 Z"/>
+              </clipPath>
+            </defs>
+            <g class="kps-letter-seg kps-seg-1" fill="#ffffff"><polygon points="38,14 55,14 23,68 6,68"/><polygon points="61,14 80,14 52,38 66,68 48,68 36,42"/></g>
+            <g class="kps-letter-seg kps-seg-2" fill="#ffffff"><polygon points="89,14 155,14 123,68 106,68 129,29 98,29 75,68 58,68"/><polygon points="94,41 120,41 112,53 86,53"/></g>
+            <g class="kps-letter-seg kps-seg-3" fill="#ffffff"><polygon points="164,14 225,14 205,49 162,49 150,68 132,68"/><polygon points="175,27 199,27 193,37 169,37" fill="#0c0c0c"/></g>
+            <g class="kps-letter-seg kps-seg-4" fill="#ffffff"><polygon points="234,14 297,14 289,28 244,28 238,36 285,36 266,68 201,68 209,54 256,54 262,46 215,46"/></g>
+            <g class="kps-letter-seg kps-seg-5"><polygon fill="#ffffff" points="306,14 324,14 301,53 336,53 359,14 377,14 345,68 274,68"/><polygon class="kps-tri-float" points="341,2 353,2 347,11" fill="none" stroke="#ffffff" stroke-width="1.6"/></g>
+            <g class="kps-letter-seg kps-seg-6" fill="#ffffff"><polygon points="388,14 406,14 382,54 434,54 426,68 356,68"/></g>
+            <g class="kps-letter-seg kps-seg-7"><polygon fill="#ffffff" points="452,14 518,14 486,68 420,68"/><polygon fill="#0c0c0c" points="462,28 494,28 478,54 446,54"/><line x1="486" y1="11" x2="504" y2="33" stroke="#0c0c0c" stroke-width="4.5"/></g>
+            <g class="kps-letter-seg kps-seg-8"><polygon fill="#ffffff" points="528,14 547,14 579,86 561,86 537,38 519,68 501,68"/><polygon fill="#ffffff" points="581,14 599,14 573,58 555,58"/><circle cx="614" cy="60" r="8.5" fill="none" stroke="#ffffff" stroke-width="1.4"/><text x="614" y="63.5" text-anchor="middle" fill="#ffffff" font-family="Inter,sans-serif" font-size="9.5" font-weight="800">R</text></g>
+            <g clip-path="url(#kpsFullGlyphClip)" pointer-events="none"><polygon class="kps-wordmark-glint" points="0,0 52,0 14,96 -38,96" fill="url(#kpsMechaGlint)"/></g>
+          </svg>
+          <div class="kps-micro-row"><span>VAULT<br>SYSTEM</span><span>CUSTOM ARCHIVE<br>BY KAPSULON</span><span>HI-TECH<br>2026</span></div>
+        </div>
+        <span class="db-badge" id="dbStatus">ZERO // READY</span>
+      </div>
+      <small id="subLogo">MONOCHROME DIGITAL TIME-CAPSULE ARCHIVE // SECTOR 00-10</small>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <svg width="28" height="28" viewBox="0 0 36 36" fill="none" stroke="#ffffff" stroke-width="1.3"><circle cx="18" cy="18" r="15"/><ellipse cx="18" cy="18" rx="7" ry="15"/><line x1="3" y1="18" x2="33" y2="18"/><path d="M5 10 Q18 14 31 10"/><path d="M5 26 Q18 22 31 26"/></svg>
+      <div class="lang"><button id="btnEN" class="on" onclick="setLang('en')">EN</button><button id="btnES" onclick="setLang('es')">ES</button></div>
+    </div>
+  </div>
+  <nav>
+    <button id="tab-home" class="active-tab" onclick="show('home')" data-t="navHome">Overview</button>
+    <button onclick="openClaim()" data-t="navClaim">Seal Capsule &raquo;</button>
+    <button id="tab-rankings" onclick="show('rankings')" data-t="navRank">Global Registry</button>
+    <button id="tab-collectible" onclick="show('collectible')" data-t="navColl">Cryo-Cores (24)</button>
+    <button id="tab-inventory" onclick="show('inventory')" data-t="navInv">Vault Matrix</button>
+    <button onclick="toggleFx()" id="fxBtn">Holo FX: On</button>
+    <button onclick="simFill()" id="simBtn">Sim Capacity</button>
+  </nav>
+</header>
+</div>
+
+<main class="wrap">
+  <!-- OVERVIEW -->
+  <section id="home">
+    <div class="plate-frame"><div class="card hero-plate">
+      <div class="card-hud-header">
+        <div class="pill" id="liveStatsPill">[+] 0 LOCKERS SEALED // 10,000 AVAILABLE // 1,000 PER NATION</div>
+        <div class="hero-telemetry-tag"><span class="hero-pulse-dot"></span><span>SYS.ARCHIVE.V4</span><span class="hazard-thin"></span></div>
+      </div>
+      <h2 data-t="heroTitle">Preserve Your Legacy in an Armored Digital Vault.</h2>
+      <p data-t="heroSub">Claim one of 1,000 permanent serialized lockers in your nation's dedicated vault, seal your message in an angular Cyber-HUD Armor Plate with 24 animated Cryo-Core shaders, and track its live chronological epoch timer forever.</p>
+      <div class="hazard-bar" style="margin:14px 0"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" onclick="openClaim()" data-t="ctaClaim">Seal a Capsule &raquo;</button>
+        <button class="btn inverted" onclick="show('rankings')" data-t="ctaRank">Global Registry</button>
+        <button class="btn" onclick="show('collectible')" data-t="ctaCores">Inspect 24 Cryo-Cores</button>
+        <button class="btn" onclick="show('inventory')" data-t="ctaWall">Explore Vault Matrix</button>
+      </div>
+    </div></div>
+
+    <div class="plate-frame"><div class="card">
+      <div class="card-hud-header"><h2 style="margin:0" data-t="movesTitle">Three-Stage Archival Protocol</h2><span style="font-family:var(--f-mono);font-size:11px;color:#888">[ 01 // 03 ] &swarrow;</span></div>
+      <div class="moves">
+        <div class="tier"><span class="tier-step">PHASE // 01</span><h3 data-t="m1t">Select Your Locker</h3><p data-t="m1p">1,000 serialized lockers per country. Once a serial slot is sealed, it is locked permanently.</p></div>
+        <div class="tier"><span class="tier-step">PHASE // 02</span><h3 data-t="m2t">Choose Alloy &amp; Seal</h3><p data-t="m2p">Spark $1 (100 chars) &bull; Horizon $2 (500 chars + Pic/GIF) &bull; Eternity $3 (2,500 chars + Pic/GIF + Audio/Voice).</p></div>
+        <div class="tier"><span class="tier-step">PHASE // 03</span><h3 data-t="m3t">Synthesize Cryo-Core</h3><p data-t="m3p">Every seal randomly pulls 1 of 24 animated Space, Elemental, Cyber, Kawaii, or Bio-Gore cores and starts your live Epoch timer.</p></div>
+      </div>
+    </div></div>
+
+    <div class="plate-frame"><div class="card">
+      <div class="card-hud-header"><h2 style="margin:0" data-t="lineupTitle">Containment Vessel Tiers</h2><span class="hazard-thin"></span></div>
+      <div class="lineup">
+        <div class="tier t-spark"><h3>SPARK // $1</h3><p>100 characters &bull; Text Archive Only &bull; Spark Chassis</p><button class="btn inverted" onclick="openClaim(null,'spark')">Select Spark &raquo;</button></div>
+        <div class="tier t-horizon"><h3>HORIZON // $2</h3><p>500 characters &bull; Picture or Animated GIF + Goldish Armor</p><button class="btn primary" onclick="openClaim(null,'horizon')">Select Horizon &raquo;</button></div>
+        <div class="tier t-eternity"><h3>ETERNITY // $3</h3><p>2,500 characters &bull; Picture/GIF + Audio/Voice Capsule + Galactic Chassis</p><button class="btn inverted" onclick="openClaim(null,'eternity')">Select Eternity &raquo;</button></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- GLOBAL REGISTRY -->
+  <section id="rankings" class="hidden">
+    <div class="plate-frame"><div class="card">
+      <div class="card-hud-header"><div class="pill" data-t="rankPill">LIVE CHRONOLOGICAL REGISTRY // ALL 10 NATIONAL VAULTS</div><span style="font-family:var(--f-mono);font-size:10px;color:#888">SORT: VAULT TIME + LIKES</span></div>
+      <h2 data-t="rankTitle">Global Chronology &amp; Capsule Holders</h2>
+      <p data-t="rankSub">Every capsule initializes at <b>EPOCH 01 (0d 00h 00m 00s)</b> upon sealing and advances +1 Epoch every 24 hours. Rankings combine <b>Vault Time</b> (days/hours sealed) and <b>Eye Reactions</b> (open-eye likes vs. closed-eye dislikes) so long-standing, high-liked capsules rise to the top:</p>
+      <div class="ranks-showcase" id="rankTierCards"></div>
+      <div class="lb-controls">
+        <span id="lbFilterLabel" style="font-family:var(--f-mono);font-size:11px;font-weight:700">SHOWING: ALL GLOBAL HOLDERS (0) // ZERO-STATE</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select id="lbCountryFilter" onchange="renderRankings()" style="width:auto;padding:6px 10px;font-family:var(--f-mono);font-size:11px">
+            <option value="ALL">NATION: ALL 10</option>
+          </select>
+          <button class="btn primary" onclick="filterRankings('ALL')" data-t="btnAllRanks">Show All</button>
+          <button class="btn inverted" onclick="openClaim()" data-t="ctaClaim">Seal a Capsule &raquo;</button>
+        </div>
+      </div>
+      <div class="lb-list" id="globalLeaderboard"></div>
+      <div style="margin-top:16px"><button class="btn" onclick="show('home')" data-t="backHome">&laquo; Back to Overview</button></div>
+    </div></div>
+  </section>
+
+  <!-- 24 COLLECTIBLE CRYO-CORES (HALF SIZE GALLERY) -->
+  <section id="collectible" class="hidden">
+    <div class="plate-frame"><div class="card">
+      <div class="card-hud-header"><h2 style="margin:0" data-t="collTitle">24 Collectible Cyber-HUD Cryo-Core Plates</h2><span class="hazard-thin"></span></div>
+      <p data-t="collSub">Each sealed locker randomly synthesizes 1 of 24 animated holographic cores across Space, Elements, Futuristic Cyber, Kawaii, and Dark Bio-Gore classes. Filter by theme, tilt in 3D, or click any plate to flip 180°:</p>
+      <div class="cat-bar" id="coreCatBar"></div>
+      <div class="bg-gallery cores-grid" id="bgList"></div>
+      <div style="margin-top:16px"><button class="btn" onclick="show('home')" data-t="backHome">&laquo; Back to Overview</button></div>
+    </div></div>
+  </section>
+
+  <!-- VAULT MATRIX -->
+  <section id="inventory" class="hidden">
+    <div class="plate-frame"><div class="card">
+      <div class="card-hud-header"><h2 style="margin:0" data-t="invTitle">Vault Locker Matrix (1,000 Lockers / Nation)</h2><span style="font-family:var(--f-mono);font-size:10px;color:#888">[+] GRID: 100 PER SECTOR</span></div>
+      <p data-t="invSub">Select a national vault below. Each country maintains its own serialized 1,000-locker grid (#0001–#1000):</p>
+      <div class="country-bar" id="countryBar"></div>
+      <div class="vault-tools">
+        <input id="vaultSearch" placeholder="Search name or #0001..." oninput="renderGrid()">
+        <select id="vaultStatusFilter" onchange="renderGrid()">
+          <option value="ALL">STATUS: ALL LOCKERS</option>
+          <option value="OPEN">AVAILABLE ONLY</option>
+          <option value="SEALED">SEALED ONLY</option>
+        </select>
+        <input id="vaultJump" type="number" min="1" max="1000" placeholder="Jump #1-1000" onkeydown="if(event.key==='Enter')jumpToLocker()">
+        <button class="btn primary" onclick="jumpToLocker()">Locate &raquo;</button>
+      </div>
+      <div class="block-banner" id="blockBanner"></div>
+      <div class="grid" id="grid"></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px">
+        <button class="btn" onclick="prevSector()">&laquo; Prev</button>
+        <span id="pg" style="font-family:var(--f-mono);font-size:12px;font-weight:700">SECTOR 01 // 10</span>
+        <button class="btn" onclick="nextSector()">Next &raquo;</button>
+      </div>
+      <div style="margin-top:14px"><button class="btn" onclick="show('home')" data-t="backHome">&laquo; Back to Overview</button></div>
+    </div></div>
+  </section>
+</main>
+
+<!-- CLAIM MODAL -->
+<div class="modal" id="claimModal">
+  <div class="box-frame"><div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid #333">
+      <h2 style="margin:0">[+] SEAL LOCKER #<span id="claimSpotNum">0001</span> (<span id="claimCountryBadge">🇺🇸 US</span>)</h2>
+      <button class="btn inverted" onclick="closeClaim()">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1.3fr .7fr;gap:10px">
+      <div>
+        <label>01 // NATIONAL VAULT</label>
+        <select id="fCountrySelect" onchange="onClaimCountryChange()"></select>
+      </div>
+      <div>
+        <label>LOCKER SLOT (#1–1000)</label>
+        <select id="fSpotSelect" onchange="onClaimSpotChange()"></select>
+      </div>
+    </div>
+    <label>02 // CONTAINMENT ALLOY TIER</label>
+    <div class="tier-pick">
+      <div class="tier-opt sel" id="opt-spark" onclick="selectTier('spark')"><strong>SPARK // $1</strong><br>100 chars &bull; Text Only</div>
+      <div class="tier-opt" id="opt-horizon" onclick="selectTier('horizon')"><strong>HORIZON // $2</strong><br>500 chars &bull; +Pic/GIF</div>
+      <div class="tier-opt" id="opt-eternity" onclick="selectTier('eternity')"><strong>ETERNITY // $3</strong><br>2,500 chars &bull; +Pic/GIF +Audio</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div>
+        <label>03 // HOLDER ALIAS</label>
+        <input id="fName" placeholder="e.g. Carlos" maxlength="24">
+      </div>
+      <div>
+        <label>04 // CITY / REGION</label>
+        <input id="fCity" placeholder="e.g. Managua" maxlength="32">
+      </div>
+    </div>
+    <label>05 // ARCHIVED MESSAGE (<span id="charCount">0</span> / <span id="charMax">100</span>)</label>
+    <textarea id="fMsg" rows="3" placeholder="Enter the permanent record to seal inside this armor plate..." oninput="updateChars()"></textarea>
+
+    <label>06 // MULTIMEDIA CAPSULE PAYLOAD (<span id="mediaTierRule">LOCKED ON SPARK</span>)</label>
+    <div class="media-vault-box">
+      <div style="font-family:var(--f-mono);font-size:9.5px;color:var(--light)" id="mediaTierHint">Upgrade to <b>HORIZON ($2)</b> for Picture/GIF or <b>ETERNITY ($3)</b> for Picture/GIF + Audio/Voice.</div>
+      <div class="media-slot-grid">
+        <div class="media-slot locked" id="slotVisual">
+          <div class="media-slot-hdr"><span>VISUAL // PIC OR GIF</span><span class="media-badge-lock" id="badgeVisual">HORIZON+</span></div>
+          <input type="file" id="fMediaImg" accept="image/png,image/jpeg,image/webp,image/gif" disabled onchange="handleImageUpload(this)" style="font-size:10px;padding:5px">
+          <div id="imgFileStatus" style="font-family:var(--f-mono);font-size:8.5px;color:#888;margin-top:4px">PNG, JPG, WEBP (auto-compressed) or GIF (&le;1.5MB)</div>
+          <img id="imgPreviewThumb" class="media-preview-thumb" alt="Visual preview">
+          <button type="button" id="clearImgBtn" class="btn" style="display:none;margin-top:5px;padding:4px 8px;font-size:9px" onclick="clearMediaImage()">Remove Visual ✕</button>
+        </div>
+        <div class="media-slot locked" id="slotAudio">
+          <div class="media-slot-hdr"><span>SONIC // AUDIO OR MIC</span><span class="media-badge-lock" id="badgeAudio">ETERNITY</span></div>
+          <input type="file" id="fMediaAudio" accept="audio/*" disabled onchange="handleAudioUpload(this)" style="font-size:10px;padding:5px">
+          <button type="button" id="recBtn" class="rec-btn" disabled onclick="toggleMicRecord()">&#9679; RECORD 10s VOICE NOTE</button>
+          <div id="audStatus" style="font-family:var(--f-mono);font-size:8.5px;color:#888;margin-top:4px">MP3/WAV/OGG (&le;450KB) or strict 10.0s Mic Capture</div>
+          <audio id="audioPreviewPlayer" controls style="display:none;width:100%;height:26px;margin-top:5px"></audio>
+          <button type="button" id="clearAudioBtn" class="btn" style="display:none;margin-top:5px;padding:4px 8px;font-size:9px" onclick="clearMediaAudio()">Remove Audio ✕</button>
+        </div>
+      </div>
+    </div>
+
+    <label>07 // AUTHORIZE &amp; SYNTHESIZE RANDOM CRYO-CORE (<span id="payTotal">$1.00 USD</span>)</label>
+    <div class="paypal-box">
+      <div id="paypal-button-container" style="max-width:420px;margin:0 auto"></div>
+      <div class="pay-status" id="payStatus">Complete checkout above to seal your locker &amp; randomly pull 1 of 24 animated Cryo-Core plates.</div>
+    </div>
+    <button class="btn inverted" onclick="closeClaim()">Abort / Cancel</button>
+  </div></div>
+</div>
+
+<!-- INSPECT PRESENTATION MODAL (FULL SIZE CARD) -->
+<div class="modal" id="cardModal">
+  <div class="box-frame"><div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid #333;flex-wrap:wrap;gap:8px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="like" id="btnEyeLike" onclick="toggleEyeVote('like')" title="Open Eye — Like Capsule">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span>LIKE // <span id="likeN">0</span></span>
+        </button>
+        <button type="button" class="like" id="btnEyeDislike" onclick="toggleEyeVote('dislike')" title="Closed Eye — Dislike Capsule">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M2 12c2.5 4.2 6 6.2 10 6.2s7.5-2 10-6.2"/>
+            <path d="M5 15.5L3 18.5M9.5 18L8.5 21.5M14.5 18l1 3.5M19 15.5l2 3"/>
+          </svg>
+          <span>DISLIKE // <span id="dislikeN">0</span></span>
+        </button>
+        <button type="button" class="like">VIEWS // <span id="viewN">0</span></button>
+      </div>
+      <button class="btn inverted" onclick="closeInspect()">✕</button>
+    </div>
+    <div id="cardBody"></div>
+  </div></div>
+</div>
+
+<script>
+window.fx = true;
+window.tiltCard = function(e, el) {
+  if (!window.fx) return;
+  const r = el.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width;
+  const y = (e.clientY - r.top) / r.height;
+  const inner = el.querySelector('.hud-card-inner');
+  if (!inner) return;
+  const flipped = el.classList.contains('flipped') ? ' rotateY(180deg)' : '';
+  inner.style.transform = `rotateX(${(0.5 - y) * 16}deg) rotateY(${(x - 0.5) * 16}deg)${flipped}`;
+  el.querySelectorAll('.foil-glare').forEach(g => {
+    g.style.setProperty('--mx', (x * 100) + '%');
+    g.style.setProperty('--my', (y * 100) + '%');
+  });
+};
+window.resetTilt = function(el) {
+  const inner = el.querySelector('.hud-card-inner');
+  if (inner) inner.style.transform = el.classList.contains('flipped') ? 'rotateY(180deg)' : '';
+};
+window.flipCard = function(el) {
+  if (!el) return;
+  el.classList.toggle('flipped');
+  window.resetTilt(el);
+};
+window.toggleCardViewMode = function(e, btn) {
+  e.stopPropagation();
+  const display = btn.closest('.hud-core-display');
+  if (!display) return;
+  const mediaEl = display.querySelector('.hud-media-frame');
+  const sigilEl = display.querySelector('.hud-sigil-wrap');
+  if (!mediaEl || !sigilEl) return;
+  const showingMedia = mediaEl.style.display !== 'none';
+  mediaEl.style.display = showingMedia ? 'none' : 'flex';
+  sigilEl.style.display = showingMedia ? 'flex' : 'none';
+  display.classList.toggle('has-full-media', !showingMedia);
+  btn.textContent = showingMedia ? 'VIEW: MEDIA' : 'VIEW: CORE';
+};
+window.toggleHudAudio = function(e, btn) {
+  e.stopPropagation();
+  const bar = btn.closest('.hud-audio-bar');
+  const audio = bar ? bar.querySelector('audio') : null;
+  if (!audio) return;
+  document.querySelectorAll('.hud-audio-bar audio').forEach(a => {
+    if (a !== audio && !a.paused) {
+      a.pause();
+      const ob = a.closest('.hud-audio-bar');
+      if (ob) { ob.classList.remove('playing'); ob.querySelector('.hud-audio-btn').textContent = '▶ PLAY'; }
+    }
+  });
+  if (audio.paused) {
+    audio.play().then(() => {
+      bar.classList.add('playing');
+      btn.textContent = '❚❚ PAUSE';
+    }).catch(() => {});
+  } else {
+    audio.pause();
+    bar.classList.remove('playing');
+    btn.textContent = '▶ PLAY';
+  }
+};
+
+const PAYPAL_CLIENT_ID = "Aa1pX6Z-hO-c95W3T8-6sX7Z4v_fT98v01p8s65H9L_5R7F0G_iP2H_mQ0V6N5_B1vA7L8R9M0xK4B2S";
+const DAY_MS = 86400000;
+const SPOTS_PER_COUNTRY = 1000;
+const EYE_VOTES_KEY = 'kapsulon_eye_votes_v1';
+const VAULT_PERSIST_KEY = 'kapsulon_vault_state_v1';
+const FIRESTORE_COLLECTION = 'capsules';
+let lang = 'en', page = 1, cur = null, soldOutSim = false;
+let selectedTier = 'spark', activeCountry = 'US', targetCountry = 'US', targetSpotNum = 1;
+let rankFilter = 'ALL', coreCatFilter = 'ALL';
+let db = null, isFirebaseReady = false, firestoreHelpers = null;
+let pendingImgData = '', pendingImgType = '', pendingAudioData = '', pendingAudioName = '';
+let mediaRecorder = null, activeMicStream = null, recChunks = [], recInterval = null, recHardStopTimeout = null, recStartMs = 0;
+
+function loadEyeVotes() {
+  try { return JSON.parse(localStorage.getItem(EYE_VOTES_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function saveEyeVotes(map) {
+  try { localStorage.setItem(EYE_VOTES_KEY, JSON.stringify(map)); } catch (e) {}
+}
+function getCapsuleKey(s) { return `${s.country}_${s.num}`; }
+
+function persistVaultState() {
+  try {
+    const saved = {};
+    COUNTRIES.forEach(c => {
+      vaults[c.code].forEach((spot, idx) => {
+        if (spot) saved[`${c.code}_${idx + 1}`] = spot;
+      });
+    });
+    localStorage.setItem(VAULT_PERSIST_KEY, JSON.stringify(saved));
+  } catch (e) {}
+}
+
+function hydrateVaultState() {
+  try {
+    const raw = localStorage.getItem(VAULT_PERSIST_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== 'object') return;
+    Object.keys(saved).forEach(key => {
+      const rec = saved[key];
+      if (rec && vaults[rec.country] && rec.num >= 1 && rec.num <= SPOTS_PER_COUNTRY) {
+        vaults[rec.country][rec.num - 1] = {
+          likes: 0,
+          dislikes: 0,
+          views: 0,
+          ...rec
+        };
+      }
+    });
+  } catch (e) {}
+}
+
+const EYE_OPEN_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_CLOSED_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M2 12c2.5 4.2 6 6.2 10 6.2s7.5-2 10-6.2"/><path d="M5 15.5L3 18.5M9.5 18L8.5 21.5M14.5 18l1 3.5M19 15.5l2 3"/></svg>`;
+
+const COUNTRIES = [
+  {code:'US', name:'United States', flag:'🇺🇸'},
+  {code:'NI', name:'Nicaragua',     flag:'🇳🇮'},
+  {code:'JP', name:'Japan',         flag:'🇯🇵'},
+  {code:'MX', name:'Mexico',        flag:'🇲🇽'},
+  {code:'BR', name:'Brazil',        flag:'🇧🇷'},
+  {code:'ES', name:'Spain',         flag:'🇪🇸'},
+  {code:'GB', name:'United Kingdom',flag:'🇬🇧'},
+  {code:'DE', name:'Germany',       flag:'🇩🇪'},
+  {code:'KR', name:'South Korea',   flag:'🇰🇷'},
+  {code:'AR', name:'Argentina',     flag:'🇦🇷'}
+];
+
+const TIER_INFO = {
+  spark:    { label:'SPARK // $1',    price:1, max:100 },
+  horizon:  { label:'HORIZON // $2',  price:2, max:500 },
+  eternity: { label:'ETERNITY // $3', price:3, max:2500 }
+};
+
+const RANK_TIERS = [
+  {id:'INITIATE',  lv:'EPOCH 01–06',  days:'0–5 DAYS',    svg:`<svg viewBox="0 0 100 100"><polygon points="50,10 86,30 86,70 50,90 14,70 14,30" fill="none" stroke="#fff" stroke-width="4"/><circle cx="50" cy="50" r="10" fill="#fff"/></svg>`},
+  {id:'CUSTODIAN', lv:'EPOCH 07–29',  days:'6–28 DAYS',   svg:`<svg viewBox="0 0 100 100"><polygon points="50,8 90,30 90,70 50,92 10,70 10,30" fill="none" stroke="#fff" stroke-width="4"/><polygon points="50,24 72,50 50,76 28,50" fill="none" stroke="#fff" stroke-width="3.5"/></svg>`},
+  {id:'VANGUARD',  lv:'EPOCH 30–89',  days:'29–88 DAYS',  svg:`<svg viewBox="0 0 100 100"><polygon points="50,6 92,28 92,72 50,94 8,72 8,28" fill="none" stroke="#fff" stroke-width="4"/><polygon points="50,20 76,50 50,80 24,50" fill="rgba(255,255,255,.2)" stroke="#fff" stroke-width="3"/><circle cx="50" cy="50" r="9" fill="#fff"/></svg>`},
+  {id:'WARDEN',    lv:'EPOCH 90–179', days:'89–178 DAYS', svg:`<svg viewBox="0 0 100 100"><polygon points="50,6 92,28 92,72 50,94 8,72 8,28" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="50" cy="50" r="24" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 5" class="emblem-spin-slow"/><polygon points="50,32 64,50 50,68 36,50" fill="#fff"/></svg>`},
+  {id:'SOVEREIGN', lv:'EPOCH 180–364',days:'179–363 DAYS',svg:`<svg viewBox="0 0 100 100"><polygon points="50,4 94,26 94,74 50,96 6,74 6,26" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-width="5"/><polygon points="50,18 80,50 50,82 20,50" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="50" cy="50" r="14" fill="#fff" class="emblem-pulse"/></svg>`},
+  {id:'ETERNAL',   lv:'EPOCH 365+',   days:'364+ DAYS',   svg:`<svg viewBox="0 0 100 100"><polygon points="50,4 94,26 94,74 50,96 6,74 6,26" fill="rgba(255,255,255,.15)" stroke="#fff" stroke-width="5"/><circle cx="50" cy="50" r="30" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="8 4" class="emblem-spin-slow"/><polygon points="50,20 58,42 80,50 58,58 50,80 42,58 20,50 42,42" fill="#fff" class="emblem-pulse"/></svg>`}
+];
+
+const SIGILS = {
+  star:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><polygon points="60,12 72,44 106,44 78,64 88,98 60,78 32,98 42,64 14,44 48,44" fill="rgba(255,255,255,.14)"/><circle cx="60" cy="56" r="11" fill="#fff"/></g></svg>`,
+  vortex:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><circle cx="60" cy="60" r="42" stroke-dasharray="14 8"/><circle cx="60" cy="60" r="28" stroke-dasharray="8 6"/><polygon points="60,26 88,60 60,94 32,60" fill="rgba(255,255,255,.15)"/><circle cx="60" cy="60" r="9" fill="#fff"/></g></svg>`,
+  flame:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><path d="M60 14 C82 38 94 56 94 74 C94 94 78 106 60 106 C42 106 26 94 26 74 C26 58 38 44 48 34 C46 48 54 54 60 44 C64 36 62 24 60 14 Z" fill="rgba(255,255,255,.16)"/><polygon points="60,54 72,76 60,92 48,76" fill="#fff"/></g></svg>`,
+  wave:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><path d="M18 46 Q38 26 60 46 T102 46"/><path d="M18 64 Q38 44 60 64 T102 64"/><path d="M18 82 Q38 62 60 82 T102 82"/><circle cx="60" cy="30" r="7" fill="#fff"/></g></svg>`,
+  crystal:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><polygon points="60,12 94,42 82,102 38,102 26,42" fill="rgba(255,255,255,.14)"/><polyline points="26,42 60,58 94,42"/><line x1="60" y1="12" x2="60" y2="102"/></g></svg>`,
+  leaf:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><path d="M60 16 C92 30 98 68 60 104 C22 68 28 30 60 16 Z" fill="rgba(255,255,255,.14)"/><line x1="60" y1="24" x2="60" y2="104"/><polyline points="42,56 60,70 78,56"/><polyline points="46,38 60,50 74,38"/></g></svg>`,
+  cyber:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><polygon points="60,14 98,36 98,84 60,106 22,84 22,36"/><rect x="42" y="42" width="36" height="36" fill="rgba(255,255,255,.15)"/><circle cx="60" cy="60" r="8" fill="#fff"/><path d="M60 14 V42 M60 78 V106 M22 60 H42 M78 60 H98"/></g></svg>`,
+  kawaii:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><path d="M60 96 C26 74 18 52 18 38 C18 24 30 16 42 16 C51 16 57 21 60 28 C63 21 69 16 78 16 C90 16 102 24 102 38 C102 52 94 74 60 96 Z" fill="rgba(255,255,255,.15)"/><polygon points="60,34 65,48 80,48 68,57 72,71 60,62 48,71 52,57 40,48 55,48" fill="#fff"/></g></svg>`,
+  cat:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><path d="M26 48 L22 20 L46 34 Q60 30 74 34 L98 20 L94 48 Q102 68 88 86 Q60 100 32 86 Q18 68 26 48 Z"/><circle cx="46" cy="58" r="5" fill="#fff"/><circle cx="74" cy="58" r="5" fill="#fff"/><path d="M54 68 L60 73 L66 68"/></g></svg>`,
+  gore:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><polygon points="60,14 96,42 84,88 60,104 36,88 24,42"/><circle cx="46" cy="54" r="7" fill="#fff"/><circle cx="74" cy="54" r="7" fill="#fff"/><polygon points="60,64 66,76 54,76" fill="#fff"/><path d="M44 88 V106 M55 92 V112 M66 92 V110 M76 88 V104"/></g></svg>`,
+  eye:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.4"><path d="M14 60 Q60 18 106 60 Q60 102 14 60 Z" fill="rgba(255,255,255,.12)"/><circle cx="60" cy="60" r="18"/><ellipse cx="60" cy="60" rx="5" ry="14" fill="#fff"/><path d="M60 16 V26 M36 24 L42 32 M84 24 L78 32 M60 94 V104"/></g></svg>`,
+  bio:`<svg viewBox="0 0 120 120" class="emblem-float"><g fill="none" stroke="#fff" stroke-width="3.2"><circle cx="60" cy="60" r="12" fill="#fff"/><circle cx="60" cy="34" r="18"/><circle cx="38" cy="73" r="18"/><circle cx="82" cy="73" r="18"/><circle cx="60" cy="60" r="42" stroke-dasharray="10 6"/></g></svg>`
+};
+
+const BGS = [
+  {id:0,  cat:'SPACE',      name:'SUPERNOVA CORE',    rarity:'EPIC',    rate:4.5, sigil:SIGILS.star},
+  {id:1,  cat:'SPACE',      name:'EVENT HORIZON',     rarity:'MYTHIC',  rate:2.5, sigil:SIGILS.vortex},
+  {id:2,  cat:'SPACE',      name:'NEBULA DRIFT',      rarity:'RARE',    rate:5.5, sigil:SIGILS.star},
+  {id:3,  cat:'SPACE',      name:'HYPERDRIVE WARP',   rarity:'EPIC',    rate:4.0, sigil:SIGILS.vortex},
+  {id:4,  cat:'ELEMENTS',   name:'INFERNO MAGMA',     rarity:'RARE',    rate:5.5, sigil:SIGILS.flame},
+  {id:5,  cat:'ELEMENTS',   name:'ABYSSAL TSUNAMI',   rarity:'RARE',    rate:5.5, sigil:SIGILS.wave},
+  {id:6,  cat:'ELEMENTS',   name:'TEMPEST VORTEX',    rarity:'COMMON',  rate:6.5, sigil:SIGILS.vortex},
+  {id:7,  cat:'ELEMENTS',   name:'TECTONIC OBSIDIAN', rarity:'COMMON',  rate:6.5, sigil:SIGILS.crystal},
+  {id:8,  cat:'ELEMENTS',   name:'ELDERWOOD SPORE',   rarity:'RARE',    rate:5.0, sigil:SIGILS.leaf},
+  {id:9,  cat:'ELEMENTS',   name:'GLACIAL CRYO-ZERO', rarity:'COMMON',  rate:6.5, sigil:SIGILS.crystal},
+  {id:10, cat:'FUTURISTIC', name:'QUANTUM MATRIX',    rarity:'RARE',    rate:5.0, sigil:SIGILS.cyber},
+  {id:11, cat:'FUTURISTIC', name:'PLASMA OVERLOAD',   rarity:'EPIC',    rate:4.0, sigil:SIGILS.cyber},
+  {id:12, cat:'FUTURISTIC', name:'CHROME PRISM',      rarity:'MYTHIC',  rate:2.5, sigil:SIGILS.crystal},
+  {id:13, cat:'FUTURISTIC', name:'SOLARIS GOLD',      rarity:'EPIC',    rate:3.5, sigil:SIGILS.star},
+  {id:14, cat:'KAWAII',     name:'SAKURA DREAM',      rarity:'RARE',    rate:5.0, sigil:SIGILS.kawaii},
+  {id:15, cat:'KAWAII',     name:'STARLIGHT MEOW',    rarity:'EPIC',    rate:3.5, sigil:SIGILS.cat},
+  {id:16, cat:'KAWAII',     name:'SUGAR RUSH POP',    rarity:'COMMON',  rate:6.0, sigil:SIGILS.kawaii},
+  {id:17, cat:'KAWAII',     name:'LUNAR BUNNY',       rarity:'RARE',    rate:4.5, sigil:SIGILS.cat},
+  {id:18, cat:'BIO-GORE',   name:'CRIMSON HEMORRHAGE',rarity:'EPIC',    rate:3.5, sigil:SIGILS.gore},
+  {id:19, cat:'BIO-GORE',   name:'NECRO PARASITE',    rarity:'RARE',    rate:4.0, sigil:SIGILS.bio},
+  {id:20, cat:'BIO-GORE',   name:'VISCERAL XENO-HIVE',rarity:'EPIC',    rate:3.0, sigil:SIGILS.gore},
+  {id:21, cat:'BIO-GORE',   name:'ABYSSAL EYE',       rarity:'MYTHIC',  rate:2.0, sigil:SIGILS.eye},
+  {id:22, cat:'BIO-GORE',   name:'PLAGUE HAZMAT',     rarity:'COMMON',  rate:4.5, sigil:SIGILS.bio},
+  {id:23, cat:'BIO-GORE',   name:'VOID ECLIPSE',      rarity:'ANOMALY', rate:1.5, sigil:SIGILS.eye}
+];
+
+/* ZERO-STATE INITIALIZATION: NO SEED_RECORDS, ALL 10 VAULTS START EMPTY */
+const vaults = {};
+COUNTRIES.forEach(c => { vaults[c.code] = new Array(SPOTS_PER_COUNTRY).fill(null); });
+hydrateVaultState();
+
+function getProgression(sealedAt) {
+  if (!sealedAt) {
+    return {
+      elapsed: 0,
+      days: 0,
+      epoch: 0,
+      rank: 'INITIATE',
+      xpPct: 0,
+      timerStr: '0d 00h 00m 00s',
+      epochStr: 'EPOCH 00'
+    };
+  }
+  const elapsed = Math.max(0, Date.now() - Number(sealedAt));
+  const totalSec = Math.floor(elapsed / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hrs  = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const epoch = days + 1;
+  let rank = 'INITIATE';
+  if (epoch >= 365) rank = 'ETERNAL';
+  else if (epoch >= 180) rank = 'SOVEREIGN';
+  else if (epoch >= 90) rank = 'WARDEN';
+  else if (epoch >= 30) rank = 'VANGUARD';
+  else if (epoch >= 7) rank = 'CUSTODIAN';
+  const xpPct = Math.max(4, Math.min(100, Math.round(((elapsed % DAY_MS) / DAY_MS) * 100)));
+  const timerStr = `${days}d ${String(hrs).padStart(2,'0')}h ${String(mins).padStart(2,'0')}m ${String(secs).padStart(2,'0')}s`;
+  const epochStr = `EPOCH ${String(epoch).padStart(2,'0')}`;
+  return { elapsed, days, epoch, rank, xpPct, timerStr, epochStr };
+}
+
+function getVaultLikeScore(spot, prog) {
+  if (!spot || !prog) return 0;
+  const likes = Math.max(0, Number(spot.likes) || 0);
+  const dislikes = Math.max(0, Number(spot.dislikes) || 0);
+  const vaultDays = prog.elapsed / DAY_MS;
+  return Number((vaultDays + (likes * 2.5) - (dislikes * 1.25)).toFixed(3));
+}
+
+function getRankObj(id) { return RANK_TIERS.find(r => r.id === id) || RANK_TIERS[0]; }
+
+function buildHudCardHTML(opts) {
+  const { bg, tierKey='spark', topTitle='KAPSULON', subBadge='ARCHIVE', bracketLabel='KPS-0001', subCaption='CRYO-CORE', messageText='', metaLeft='EPOCH 00', metaRight='0d 00h 00m 00s', xpPct=0, isLive=false, backHeader='ARCHIVED RECORD', backFooterHtml='', mediaImg='', mediaAudio='', mediaAudioName='' } = opts;
+  const tierUpper = tierKey.toUpperCase();
+  const hasImg = Boolean(mediaImg);
+  const hasAudio = Boolean(mediaAudio);
+  const centerViewportHtml = hasImg
+    ? `<button type="button" class="hud-media-toggle" onclick="toggleCardViewMode(event,this)">VIEW: CORE</button>
+       <div class="hud-media-frame"><img src="${mediaImg}" alt="Capsule Media"></div>
+       <div class="hud-sigil-wrap" style="display:none">${bg.sigil}</div>`
+    : `<div class="hud-sigil-wrap">${bg.sigil}</div>`;
+  const audioConsoleHtml = hasAudio
+    ? `<div class="hud-audio-bar" onclick="event.stopPropagation()">
+         <button type="button" class="hud-audio-btn" onclick="toggleHudAudio(event,this)">▶ PLAY</button>
+         <div class="hud-eq"><i></i><i></i><i></i><i></i><i></i></div>
+         <span class="hud-audio-time">${mediaAudioName || 'VOICE.LOG'}</span>
+         <audio src="${mediaAudio}" preload="metadata" onended="const b=this.closest('.hud-audio-bar');if(b){b.classList.remove('playing');b.querySelector('.hud-audio-btn').textContent='▶ PLAY';}"></audio>
+       </div>`
+    : '';
+  return `
+  <div class="hud-card chassis-${tierKey}" onmousemove="tiltCard(event,this)" onmouseleave="resetTilt(this)" onclick="flipCard(this)">
+    <div class="hud-card-inner">
+      <div class="hud-card-face bg-${bg.id}">
+        <div class="foil-glare"></div>
+        <svg class="hud-circuit-frame" viewBox="0 0 360 525" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2">
+          <polyline points="16,32 16,130 6,142 6,360 16,374 16,496"/>
+          <polyline points="344,32 344,120 354,132 354,350 344,364 344,496"/>
+          <circle cx="16" cy="185" r="3" fill="#fff"/><circle cx="344" cy="185" r="3" fill="#fff"/>
+          <polyline points="42,516 145,516 156,506 204,506 215,516 318,516" stroke="#fff" stroke-width="1.6"/>
+        </svg>
+        <div class="hud-plate-top"><span class="hud-top-haz"></span><div class="hud-top-rivets"><i></i><i></i></div><span class="hud-top-haz"></span></div>
+        <div class="hud-title-zone">
+          <div class="hud-main-title">${topTitle}</div>
+          <div class="hud-sub-row">
+            <span class="hud-diag-arrow">&searr;</span>
+            <span class="hud-collab-pill ${isLive ? 'js-live-lv' : ''}">${subBadge}</span>
+            <span class="hud-pixel-wave"></span>
+          </div>
+        </div>
+        <div class="hud-mid-chamber">
+          <div class="hud-left-wing"><div class="hud-left-tab">${bg.cat}</div><div class="hud-vert-dots"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+          <div class="hud-core-display ${hasImg ? 'has-full-media' : ''}">
+            <svg class="hud-chip-corner" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="1.2"><rect x="9" y="9" width="14" height="14"/><rect x="13" y="13" width="6" height="6" fill="#fff"/><path d="M12 9 V4 M16 9 V3 M20 9 V4 M12 23 V28 M16 23 V29 M20 23 V28 M9 12 H4 M9 16 H3 M9 20 H4 M23 12 H28 M23 16 H29 M23 20 H28"/></svg>
+            <div class="hud-micro-col"><span>01</span><span>A7</span><span>K9</span><span>X0</span><span>FF</span></div>
+            ${centerViewportHtml}
+            <div style="text-align:center;width:100%">
+              <div class="hud-bracket-plate">${bracketLabel}</div>
+              <div class="hud-sub-caption">${subCaption}</div>
+            </div>
+          </div>
+          <div class="hud-right-wing"><span class="hud-wing-rivet"></span><span class="hud-wing-text">${tierUpper} EDITION</span><span class="hud-wing-rivet" style="width:4px;height:4px"></span></div>
+        </div>
+        <div class="hud-lower-assembly">
+          <div class="hud-af-strip"><span class="hud-af-box">${bg.rarity} // ${bg.rate}%</span></div>
+          <div class="hud-lower-armor">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0 5px">
+              <span style="width:5px;height:5px;border-radius:50%;background:#050505;display:inline-block"></span>
+              <span style="font-family:var(--f-mono);font-size:6.5px;font-weight:800;letter-spacing:.12em">DATA ARCHIVE CONSOLE</span>
+              <span style="width:5px;height:5px;border-radius:50%;background:#050505;display:inline-block"></span>
+            </div>
+            <div class="hud-msg-inset">
+              <div class="hud-msg-text">${messageText}</div>
+              ${audioConsoleHtml}
+              <div class="hud-msg-meta">
+                <span class="${isLive ? 'js-live-rank' : ''}">${metaLeft}</span>
+                <span class="${isLive ? 'js-live-timer' : ''}">${metaRight}</span>
+              </div>
+              <div class="txbar"><div class="txfill ${isLive ? 'js-live-xp' : ''}" style="width:${xpPct}%"></div></div>
+            </div>
+            <div class="hud-plate-footer">
+              <div class="hud-footer-icons">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#050505" stroke-width="2"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                <span>&copy;2026 KAPSULON</span>
+              </div>
+              <svg width="48" height="9" viewBox="0 0 56 11" fill="#050505">
+                <rect x="0" y="0" width="2" height="11"/><rect x="4" y="0" width="1" height="11"/><rect x="7" y="0" width="3" height="11"/>
+                <rect x="12" y="0" width="1" height="11"/><rect x="15" y="0" width="4" height="11"/><rect x="21" y="0" width="2" height="11"/>
+                <rect x="25" y="0" width="1" height="11"/><rect x="28" y="0" width="3" height="11"/><rect x="33" y="0" width="2" height="11"/>
+                <rect x="37" y="0" width="4" height="11"/><rect x="43" y="0" width="1" height="11"/><rect x="46" y="0" width="3" height="11"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-card-face back bg-${bg.id}">
+        <div class="foil-glare"></div>
+        <div class="hud-plate-top"><span class="hud-top-haz"></span><div class="hud-top-rivets"><i></i><i></i></div><span class="hud-top-haz"></span></div>
+        <div class="hud-title-zone">
+          <div class="hud-main-title">${backHeader}</div>
+          <div class="hud-sub-row" style="justify-content:center"><span class="hud-collab-pill">REVERSE TELEMETRY PLATE</span></div>
+        </div>
+        <div class="hud-back-chamber">
+          <div>
+            <div style="font-family:var(--f-mono);font-size:8.5px;color:#999;letter-spacing:.12em;margin-bottom:4px">[+] FULL SEALED PAYLOAD</div>
+            ${hasImg ? `<img src="${mediaImg}" alt="Archived visual" style="width:100%;max-height:86px;object-fit:cover;border:1px solid #fff;margin-bottom:5px">` : ''}
+            <div class="hud-back-scroll">“${messageText}”</div>
+            ${audioConsoleHtml}
+          </div>
+          <div style="font-family:var(--f-mono);font-size:9px;color:#e5e5e5;line-height:1.5">${backFooterHtml}</div>
+        </div>
+        <div class="hud-lower-armor" style="margin:0 3px 2px">
+          <div class="hud-plate-footer" style="margin-top:0"><span>CLICK PLATE TO FLIP &circlearrowright;</span><span>&copy;2026 KAPSULON</span></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* GLOBAL REGISTRY */
+function populateLbCountries() {
+  const sel = document.getElementById('lbCountryFilter');
+  if (!sel || sel.options.length > 1) return;
+  COUNTRIES.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.code;
+    o.textContent = `${c.flag} ${c.name.toUpperCase()}`;
+    sel.appendChild(o);
+  });
+}
+
+function filterRankings(rankId) { rankFilter = rankId; renderRankings(); }
+
+function renderRankings() {
+  populateLbCountries();
+  const cFilter = document.getElementById('lbCountryFilter')?.value || 'ALL';
+  const all = [];
+  COUNTRIES.forEach(c => {
+    if (cFilter !== 'ALL' && c.code !== cFilter) return;
+    vaults[c.code].forEach(s => {
+      if (s) {
+        const prog = getProgression(s.sealedAt);
+        all.push({ spot:s, country:c, prog, score:getVaultLikeScore(s, prog) });
+      }
+    });
+  });
+  all.sort((a, b) => (b.score - a.score) || ((b.spot.likes || 0) - (a.spot.likes || 0)) || ((a.spot.sealedAt || 0) - (b.spot.sealedAt || 0)));
+
+  const tierEl = document.getElementById('rankTierCards');
+  if (tierEl) {
+    tierEl.innerHTML = RANK_TIERS.map(rt => {
+      const cnt = all.filter(e => e.prog.rank === rt.id).length;
+      return `<div class="rank-tier-card ${rankFilter === rt.id ? 'active-filter' : ''}" onclick="filterRankings('${rt.id}')">
+        <div class="rank-emblem-wrap">${rt.svg}</div>
+        <div class="rt-name">${rt.id}</div>
+        <div class="rt-req">${rt.lv}<br>${rt.days}</div>
+        <span class="rt-count">${cnt} SEALED</span>
+      </div>`;
+    }).join('');
+  }
+
+  const filtered = rankFilter === 'ALL' ? all : all.filter(e => e.prog.rank === rankFilter);
+  const lbl = document.getElementById('lbFilterLabel');
+  if (lbl) lbl.textContent = rankFilter === 'ALL'
+    ? `SHOWING: ALL HOLDERS (${filtered.length}) // VAULT TIME + LIKES`
+    : `FILTERED BY: ${rankFilter} (${filtered.length}) // VAULT TIME + LIKES`;
+
+  const listEl = document.getElementById('globalLeaderboard');
+  if (!listEl) return;
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="tier" style="padding:18px;text-align:center"><p style="margin:0">0 SEALED CAPSULES // ZERO-STATE REGISTRY READY. SEAL A LOCKER TO INITIALIZE CHRONOLOGY &amp; REACTION RANKINGS.</p></div>`;
+    return;
+  }
+  listEl.innerHTML = filtered.map((item, idx) => {
+    const { spot, country, prog, score } = item;
+    const rObj = getRankObj(prog.rank);
+    const topCls = idx === 0 ? 'top-1' : (idx === 1 ? 'top-2' : (idx === 2 ? 'top-3' : ''));
+    const likes = Math.max(0, Number(spot.likes) || 0);
+    const dislikes = Math.max(0, Number(spot.dislikes) || 0);
+    return `<div class="lb-row ${topCls}" onclick="openGlobalSpot('${country.code}',${spot.num})">
+      <div class="lb-pos">#${String(idx+1).padStart(2,'0')}</div>
+      <div class="lb-mini-badge">${rObj.svg}</div>
+      <div class="lb-user">
+        <b>${spot.name} <span style="font-size:10.5px;color:#888">// ${country.flag} #${String(spot.num).padStart(4,'0')}</span></b>
+        <small>${country.name}${spot.city ? ' • ' + spot.city : ''} • ${prog.rank} • IDX ${score.toFixed(1)}</small>
+      </div>
+      <div class="lb-reactions" title="Vault Time + Likes Ranking Metrics">
+        <span class="lb-rx-item" title="Likes (Open Eye)">${EYE_OPEN_SVG}<span>${likes}</span></span>
+        <span class="lb-rx-item" title="Dislikes (Closed Eye)">${EYE_CLOSED_SVG}<span>${dislikes}</span></span>
+      </div>
+      <div class="lb-timer js-lb-timer" data-sealed="${spot.sealedAt}">${prog.timerStr}</div>
+      <div class="lb-hide-sm" style="font-family:var(--f-mono);font-size:10px;font-weight:700;text-align:right">${prog.epochStr}</div>
+    </div>`;
+  }).join('');
+}
+
+function openGlobalSpot(cc, num) { const s = vaults[cc]?.[num - 1]; if (s) openInspect(s, false); }
+
+/* 24 COLLECTIBLE CRYO-CORES GALLERY (HALF SIZE) */
+function filterCoreCat(cat) { coreCatFilter = cat; renderCollectibles(); }
+
+function renderCollectibles() {
+  const cats = ['ALL', 'SPACE', 'ELEMENTS', 'FUTURISTIC', 'KAWAII', 'BIO-GORE'];
+  const catBar = document.getElementById('coreCatBar');
+  if (catBar) {
+    catBar.innerHTML = cats.map(c => {
+      const cnt = c === 'ALL' ? BGS.length : BGS.filter(b => b.cat === c).length;
+      return `<button class="cat-btn ${coreCatFilter === c ? 'active' : ''}" onclick="filterCoreCat('${c}')">${c} (${cnt})</button>`;
+    }).join('');
+  }
+  const items = coreCatFilter === 'ALL' ? BGS : BGS.filter(b => b.cat === coreCatFilter);
+  const el = document.getElementById('bgList');
+  if (!el) return;
+  el.innerHTML = items.map(b => {
+    const tierCls = b.rarity === 'ANOMALY' || b.rarity === 'MYTHIC' ? 'eternity' : (b.rarity === 'EPIC' ? 'horizon' : 'spark');
+    return buildHudCardHTML({
+      bg: b,
+      tierKey: tierCls,
+      topTitle: `CORE-${String(b.id+1).padStart(2,'0')} // ${b.name}`,
+      subBadge: `${b.cat} // ${b.rarity}`,
+      bracketLabel: b.name,
+      subCaption: `RATE: ${b.rate}%`,
+      messageText: `Synthesized randomly on seal. Tilt in 3D or click to flip.`,
+      metaLeft: b.cat,
+      metaRight: `${b.rate}%`,
+      xpPct: Math.min(100, Math.round(b.rate * 14)),
+      isLive: false,
+      backHeader: `CORE-${String(b.id+1).padStart(2,'0')}`,
+      backFooterHtml: `Class: <b style="color:#fff">${b.cat}</b><br>Rarity: <b style="color:#fff">${b.rarity}</b><br>Odds: <b style="color:#fff">${b.rate}%</b>`
+    });
+  }).join('');
+}
+
+/* STATS, NAVIGATION & VAULT MATRIX */
+function updateStats() {
+  const claimed = Object.values(vaults).reduce((a, arr) => a + arr.filter(Boolean).length, 0);
+  const open = (COUNTRIES.length * SPOTS_PER_COUNTRY) - claimed;
+  const pill = document.getElementById('liveStatsPill');
+  if (pill) pill.textContent = lang === 'es'
+    ? `[+] ${claimed.toLocaleString()} CASILLEROS SELLADOS // ${open.toLocaleString()} DISPONIBLES // 1,000 POR NACIÓN`
+    : `[+] ${claimed.toLocaleString()} LOCKERS SEALED // ${open.toLocaleString()} AVAILABLE // 1,000 PER NATION`;
+  const ticker = document.getElementById('tickerText');
+  if (ticker) ticker.textContent = `/// KPS-001.225.2026 /// KAPSULON MONOCHROME CYBER-INDUSTRIAL VAULT ONLINE /// ${claimed} SEALED • ${open} AVAILABLE /// 10 NATIONS = 10,000 LOCKERS /// 24 COLLECTIBLE CYBER-HUD CRYO-CORES`;
+}
+
+function show(id) {
+  ['home', 'rankings', 'collectible', 'inventory'].forEach(s => {
+    const el = document.getElementById(s);
+    if (el) el.classList.toggle('hidden', s !== id);
+    const tab = document.getElementById('tab-' + s);
+    if (tab) tab.classList.toggle('active-tab', s === id);
+  });
+  if (id === 'rankings') renderRankings();
+  if (id === 'collectible') renderCollectibles();
+  if (id === 'inventory') renderGrid();
+}
+
+const I18N = {
+  en: { navHome:'Overview', navClaim:'Seal Capsule »', navRank:'Global Registry', navColl:'Cryo-Cores (24)', navInv:'Vault Matrix', heroTitle:'Preserve Your Legacy in an Armored Digital Vault.', heroSub:"Claim one of 1,000 permanent serialized lockers in your nation's dedicated vault, seal your message in an angular Cyber-HUD Armor Plate with 24 animated Cryo-Core shaders, and track its live chronological epoch timer forever.", ctaClaim:'Seal a Capsule »', ctaRank:'Global Registry', ctaCores:'Inspect 24 Cryo-Cores', ctaWall:'Explore Vault Matrix', movesTitle:'Three-Stage Archival Protocol', m1t:'Select Your Locker', m1p:'1,000 serialized lockers per country. Once a serial slot is sealed, it is locked permanently.', m2t:'Choose Alloy & Seal', m2p:'Spark $1 (100 chars) • Horizon $2 (500 chars + Pic/GIF) • Eternity $3 (2,500 chars + Pic/GIF + Audio/Voice).', m3t:'Synthesize Cryo-Core', m3p:'Every seal randomly pulls 1 of 24 animated Space, Elemental, Cyber, Kawaii, or Bio-Gore cores and starts your live Epoch timer.', lineupTitle:'Containment Vessel Tiers', rankPill:'LIVE CHRONOLOGICAL REGISTRY // ALL 10 NATIONAL VAULTS', rankTitle:'Global Chronology & Capsule Holders', rankSub:'Every capsule initializes at <b>EPOCH 01 (0d 00h 00m 00s)</b> upon sealing and advances +1 Epoch every 24 hours. Rankings combine <b>Vault Time</b> (days/hours sealed) and <b>Eye Reactions</b> (open-eye likes vs. closed-eye dislikes) so long-standing, high-liked capsules rise to the top:', btnAllRanks:'Show All', backHome:'« Back to Overview', collTitle:'24 Collectible Cyber-HUD Cryo-Core Plates', collSub:'Each sealed locker randomly synthesizes 1 of 24 animated holographic cores across Space, Elements, Futuristic Cyber, Kawaii, and Dark Bio-Gore classes. Filter by theme, tilt in 3D, or click any plate to flip 180°:', invTitle:'Vault Locker Matrix (1,000 Lockers / Nation)', invSub:'Select a national vault below. Each country maintains its own serialized 1,000-locker grid (#0001–#1000):' },
+  es: { navHome:'Inicio', navClaim:'Sellar Cápsula »', navRank:'Registro Global', navColl:'Núcleos Cryo (24)', navInv:'Matriz Bóveda', heroTitle:'Preserva Tu Legado en una Bóveda Digital Blindada.', heroSub:'Reclama uno de los 1,000 casilleros serializados permanentes en la bóveda de tu país, sella tu mensaje en una Placa Blindada Cyber-HUD con 24 núcleos animados y sigue su cronómetro en vivo para siempre.', ctaClaim:'Sellar Cápsula »', ctaRank:'Registro Global', ctaCores:'Ver 24 Núcleos Cryo', ctaWall:'Explorar Matriz Bóveda', movesTitle:'Protocolo de Archivo en Tres Fases', m1t:'Selecciona Tu Casillero', m1p:'1,000 casilleros serializados por país. Una vez sellado un espacio, queda bloqueado permanentemente.', m2t:'Elige Aleación y Sella', m2p:'Spark $1 (100 car.) • Horizon $2 (500 car. + Foto/GIF) • Eternity $3 (2,500 car. + Foto/GIF + Audio/Voz).', m3t:'Sintetiza Núcleo Cryo', m3p:'Cada sello obtiene al azar 1 de 24 núcleos animados (Espacio, Elementos, Cyber, Kawaii o Bio-Gore) e inicia tu cronómetro de Época.', lineupTitle:'Niveles de Contención', rankPill:'REGISTRO CRONOLÓGICO EN VIVO // LAS 10 BÓVEDAS NACIONALES', rankTitle:'Cronología Global y Titulares de Cápsulas', rankSub:'Cada cápsula inicia en <b>EPOCH 01 (0d 00h 00m 00s)</b> al sellarse y avanza +1 Época cada 24 horas. El ranking combina <b>Tiempo en bóveda</b> y <b>Reacciones de ojo</b> (likes con ojo abierto y dislikes con ojo cerrado) para destacar las cápsulas con mayor tiempo y apoyo:', btnAllRanks:'Mostrar Todos', backHome:'« Volver al Inicio', collTitle:'24 Placas Blindadas Cyber-HUD Coleccionables', collSub:'Cada casillero sellado sintetiza al azar 1 de 24 núcleos animados (Espacio, Elementos, Cyber, Kawaii y Bio-Gore). Filtra por tema, inclina en 3D o haz clic para girar 180°:', invTitle:'Matriz de Casilleros (1,000 por Nación)', invSub:'Selecciona una bóveda nacional. Cada país mantiene su propia cuadrícula serializada de 1,000 casilleros (#0001–#1000):' }
+};
+
+function setLang(l) {
+  lang = l;
+  document.getElementById('btnEN').classList.toggle('on', l === 'en');
+  document.getElementById('btnES').classList.toggle('on', l === 'es');
+  const d = I18N[l] || I18N.en;
+  document.querySelectorAll('[data-t]').forEach(el => { const k = el.getAttribute('data-t'); if (d[k]) el.innerHTML = d[k]; });
+  updateStats();
+  if (!document.getElementById('rankings').classList.contains('hidden')) renderRankings();
+  if (!document.getElementById('inventory').classList.contains('hidden')) renderGrid();
+}
+
+function toggleFx() {
+  window.fx = !window.fx;
+  document.body.classList.toggle('fx-on', window.fx);
+  document.getElementById('fxBtn').textContent = window.fx ? 'Holo FX: On' : 'Holo FX: Off';
+}
+
+function simFill() {
+  soldOutSim = !soldOutSim;
+  document.getElementById('simBtn').textContent = soldOutSim ? 'Restore Grid' : 'Sim Capacity';
+  if (!document.getElementById('inventory').classList.contains('hidden')) renderGrid();
+}
+
+function renderCountryBar() {
+  const bar = document.getElementById('countryBar');
+  if (!bar) return;
+  bar.innerHTML = COUNTRIES.map(c => {
+    const used = vaults[c.code].filter(Boolean).length;
+    return `<button class="c-btn ${c.code === activeCountry ? 'active' : ''}" onclick="selectCountry('${c.code}')"><strong>${c.flag} ${c.name}</strong><span>${used} / 1,000 SEALED</span></button>`;
+  }).join('');
+}
+
+function selectCountry(code) { activeCountry = code; page = 1; renderCountryBar(); renderGrid(); }
+
+function jumpToLocker() {
+  const n = parseInt(document.getElementById('vaultJump')?.value, 10);
+  if (n >= 1 && n <= 1000) {
+    page = Math.ceil(n / 100);
+    renderGrid();
+    openSpot(n);
+  }
+}
+
+function renderGrid() {
+  renderCountryBar();
+  const c = COUNTRIES.find(x => x.code === activeCountry) || COUNTRIES[0];
+  const arr = vaults[activeCountry];
+  const q = (document.getElementById('vaultSearch')?.value || '').trim().toLowerCase();
+  const stFilter = document.getElementById('vaultStatusFilter')?.value || 'ALL';
+  const start = (page - 1) * 100, end = start + 100;
+  const usedInSector = arr.slice(start, end).filter(Boolean).length;
+
+  document.getElementById('blockBanner').innerHTML = `<span>${c.flag} ${c.name.toUpperCase()} VAULT // SECTOR ${String(page).padStart(2,'0')} (#${String(start+1).padStart(4,'0')}–#${String(end).padStart(4,'0')})</span><span>SECTOR OCCUPANCY: ${soldOutSim ? 100 : usedInSector} / 100</span>`;
+  document.getElementById('pg').textContent = `SECTOR ${String(page).padStart(2,'0')} // 10`;
+
+  let html = '';
+  for (let i = start; i < end; i++) {
+    const num = i + 1;
+    const item = arr[i];
+    const isClaimed = Boolean(item || soldOutSim);
+    if (stFilter === 'OPEN' && isClaimed) continue;
+    if (stFilter === 'SEALED' && !isClaimed) continue;
+    if (q) {
+      const matchNum = String(num).includes(q.replace('#',''));
+      const matchName = item && item.name.toLowerCase().includes(q);
+      if (!matchNum && !matchName) continue;
+    }
+    if (isClaimed) {
+      const s = item || { num, country:activeCountry, tier:'spark', name:'SIM_UNIT', city:c.name, msg:'Capacity simulation slot.', bgId:num % BGS.length, sealedAt:0, likes:0, dislikes:0, views:0 };
+      const bg = BGS[(s.bgId || 0) % BGS.length];
+      html += `<div class="spot claimed ${s.tier}" onclick="openSpot(${num})">
+        <div class="spot-top"><span class="spot-num">#${String(num).padStart(4,'0')}</span><span class="spot-cc">${s.country}</span></div>
+        <div class="spot-ico">${bg.sigil}</div>
+        <div class="spot-plate">${s.name}</div>
+      </div>`;
+    } else {
+      html += `<div class="spot open-spot" onclick="openClaim('${activeCountry}','spark',${num})">
+        <span class="open-num">#${String(num).padStart(4,'0')}</span><span class="open-plus">+</span><span class="open-lbl">SEAL</span>
+      </div>`;
+    }
+  }
+  document.getElementById('grid').innerHTML = html || `<div style="grid-column:1/-1;padding:18px;text-align:center;font-family:var(--f-mono);font-size:11.5px;color:#888">No lockers match your current filter in Sector ${page}.</div>`;
+}
+
+function prevSector() { if (page > 1) { page--; renderGrid(); } }
+function nextSector() { if (page < 10) { page++; renderGrid(); } }
+function openSpot(num) { const s = vaults[activeCountry][num - 1]; if (s) openInspect(s, false); else openClaim(activeCountry, 'spark', num); }
+
+/* INSPECT MODAL (FULL SIZE CARD + OPEN/CLOSED EYE REACTIONS) */
+function syncEyeVoteUI() {
+  if (!cur) return;
+  const key = getCapsuleKey(cur);
+  const votes = loadEyeVotes();
+  const myVote = votes[key] || null;
+  const likes = Math.max(0, Number(cur.likes) || 0);
+  const dislikes = Math.max(0, Number(cur.dislikes) || 0);
+  document.getElementById('likeN').textContent = likes;
+  document.getElementById('dislikeN').textContent = dislikes;
+  const likeBtn = document.getElementById('btnEyeLike');
+  const dislikeBtn = document.getElementById('btnEyeDislike');
+  if (likeBtn) likeBtn.classList.toggle('active-eye', myVote === 'like');
+  if (dislikeBtn) dislikeBtn.classList.toggle('active-eye', myVote === 'dislike');
+}
+
+function toggleEyeVote(type) {
+  if (!cur) return;
+  const key = getCapsuleKey(cur);
+  const votes = loadEyeVotes();
+  const prev = votes[key] || null;
+  cur.likes = Math.max(0, Number(cur.likes) || 0);
+  cur.dislikes = Math.max(0, Number(cur.dislikes) || 0);
+
+  if (prev === type) {
+    delete votes[key];
+    if (type === 'like') cur.likes = Math.max(0, cur.likes - 1);
+    else cur.dislikes = Math.max(0, cur.dislikes - 1);
+  } else {
+    if (prev === 'like') cur.likes = Math.max(0, cur.likes - 1);
+    if (prev === 'dislike') cur.dislikes = Math.max(0, cur.dislikes - 1);
+    votes[key] = type;
+    if (type === 'like') cur.likes += 1;
+    else cur.dislikes += 1;
+  }
+
+  saveEyeVotes(votes);
+  persistVaultState();
+  if (isFirebaseReady && db && firestoreHelpers) {
+    firestoreHelpers.setDoc(firestoreHelpers.doc(db, FIRESTORE_COLLECTION, key), cur).catch(() => {});
+  }
+  syncEyeVoteUI();
+  renderRankings();
+}
+
+function openInspect(s, isNew) {
+  cur = s;
+  s.likes = Math.max(0, Number(s.likes) || 0);
+  s.dislikes = Math.max(0, Number(s.dislikes) || 0);
+  s.views = (Number(s.views) || 0) + 1;
+  persistVaultState();
+  syncEyeVoteUI();
+  document.getElementById('viewN').textContent = s.views;
+  const c = COUNTRIES.find(x => x.code === s.country) || COUNTRIES[0];
+  const bg = BGS[(s.bgId || 0) % BGS.length];
+  const prog = getProgression(s.sealedAt);
+  const tier = TIER_INFO[s.tier] || TIER_INFO.spark;
+
+  const cardHtml = buildHudCardHTML({
+    bg, tierKey:s.tier || 'spark',
+    topTitle:`${c.flag} ${s.name.toUpperCase()} // #${String(s.num).padStart(4,'0')}`,
+    subBadge:`${prog.epochStr} // ${prog.rank}`,
+    bracketLabel:`KPS-${s.country}-${String(s.num).padStart(4,'0')}`,
+    subCaption:`${bg.name} (${bg.rarity})`,
+    messageText:s.msg,
+    metaLeft:`${prog.epochStr} // ${prog.rank}`,
+    metaRight:prog.timerStr,
+    xpPct:prog.xpPct,
+    isLive:true,
+    mediaImg:s.mediaImg || '',
+    mediaAudio:s.mediaAudio || '',
+    mediaAudioName:s.mediaAudioName || '',
+    backHeader:`${c.flag} LOCKER #${String(s.num).padStart(4,'0')} // ${s.name.toUpperCase()}`,
+    backFooterHtml:`Holder: <b style="color:#fff">${s.name}</b> (${c.name}${s.city ? ', ' + s.city : ''})<br>Chassis Tier: <b style="color:#fff">${tier.label}</b><br>Cryo-Core: <b style="color:#fff">${bg.name} [${bg.cat} • ${bg.rarity}]</b><br>Attachments: <b style="color:#fff">${s.mediaImg ? 'PIC/GIF' : 'NONE'} + ${s.mediaAudio ? 'AUDIO' : 'NONE'}</b>`
+  });
+
+  document.getElementById('cardBody').innerHTML = `
+    <div class="present">
+      <div class="present-left">
+        <div>
+          <div class="pill" style="margin-bottom:9px">${isNew ? '[+] NEWLY SYNTHESIZED ARMOR PLATE' : '[+] VERIFIED VAULT RECORD'}</div>
+          <h3>${c.flag} LOCKER #${String(s.num).padStart(4,'0')}</h3>
+          <div class="meta">
+            <b>Holder:</b> ${s.name}<br>
+            <b>Origin:</b> ${c.name}${s.city ? ' — ' + s.city : ''}<br>
+            <b>Chassis:</b> ${tier.label}<br>
+            <b>Cryo-Core:</b> ${bg.name} (${bg.cat} &bull; ${bg.rarity})<br>
+            <b>Media Payload:</b> ${s.mediaImg ? 'Visual Attached' : 'No Visual'} &bull; ${s.mediaAudio ? 'Audio Attached' : 'No Audio'}<br>
+            <b>Chronometer:</b> <span class="js-live-timer">${prog.timerStr}</span> (<span class="js-live-lv">${prog.epochStr}</span>)
+          </div>
+          <div style="padding:10px;background:#050505;border:1px solid #2e2e2e;font-size:12px;line-height:1.5;color:#e5e5e5">“${s.msg}”</div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" onclick="copySpotLink('${s.country}',${s.num})">Copy Direct Link</button>
+          <button class="btn" onclick="closeInspect()">Close</button>
+        </div>
+      </div>
+      <div class="present-right">${cardHtml}</div>
+    </div>`;
+  document.getElementById('cardModal').classList.add('open');
+}
+
+function closeInspect() {
+  document.querySelectorAll('#cardModal audio').forEach(a => a.pause());
+  document.getElementById('cardModal').classList.remove('open');
+  cur = null;
+}
+
+function toggleLike() { toggleEyeVote('like'); }
+function copySpotLink(cc, num) {
+  const tmp = document.createElement('input');
+  tmp.value = `${location.origin}${location.pathname}#${cc}-${num}`;
+  document.body.appendChild(tmp); tmp.select(); document.execCommand('copy'); document.body.removeChild(tmp);
+}
+
+/* CLAIM MODAL, PAYPAL & FIRESTORE SYNC */
+function populateClaimSelectors() {
+  const sel = document.getElementById('fCountrySelect');
+  if (sel) {
+    sel.innerHTML = COUNTRIES.map(c => `<option value="${c.code}">${c.flag} ${c.name} (${c.code})</option>`).join('');
+    sel.value = targetCountry;
+  }
+  const spotSel = document.getElementById('fSpotSelect');
+  if (spotSel) {
+    let opts = '';
+    for (let i = 1; i <= SPOTS_PER_COUNTRY; i++) {
+      if (!vaults[targetCountry][i - 1]) opts += `<option value="${i}">#${String(i).padStart(4,'0')}</option>`;
+    }
+    spotSel.innerHTML = opts || `<option value="1">#0001</option>`;
+    spotSel.value = String(targetSpotNum);
+  }
+}
+function findNextOpenSpot(cc) { const i = vaults[cc].findIndex(x => !x); return i >= 0 ? i + 1 : 1; }
+
+function stopMicCapture(silent = false) {
+  clearInterval(recInterval);
+  clearTimeout(recHardStopTimeout);
+  recInterval = null;
+  recHardStopTimeout = null;
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    try { mediaRecorder.stop(); } catch (e) {}
+  }
+  if (activeMicStream) {
+    activeMicStream.getTracks().forEach(t => t.stop());
+    activeMicStream = null;
+  }
+  const btn = document.getElementById('recBtn');
+  if (btn) {
+    btn.classList.remove('recording');
+    btn.textContent = '● RECORD 10s VOICE NOTE';
+  }
+  if (silent) {
+    const st = document.getElementById('audStatus');
+    if (st) st.textContent = 'MP3/WAV/OGG (≤450KB) or strict 10.0s Mic Capture';
+  }
+}
+
+function openClaim(cc = null, tier = 'spark', spotNum = null) {
+  stopMicCapture(true);
+  targetCountry = cc || activeCountry || 'US';
+  targetSpotNum = spotNum || findNextOpenSpot(targetCountry);
+  clearMediaImage();
+  clearMediaAudio();
+  populateClaimSelectors();
+  selectTier(tier || 'spark');
+  updateClaimHeader();
+  document.getElementById('fName').value = '';
+  document.getElementById('fCity').value = '';
+  document.getElementById('fMsg').value = '';
+  updateChars();
+  renderPayPalCheckout();
+  document.getElementById('claimModal').classList.add('open');
+}
+function closeClaim() {
+  stopMicCapture(true);
+  document.getElementById('claimModal').classList.remove('open');
+}
+function onClaimCountryChange() { targetCountry = document.getElementById('fCountrySelect').value; targetSpotNum = findNextOpenSpot(targetCountry); populateClaimSelectors(); updateClaimHeader(); }
+function onClaimSpotChange() { targetSpotNum = parseInt(document.getElementById('fSpotSelect').value, 10) || 1; updateClaimHeader(); }
+function updateClaimHeader() {
+  const c = COUNTRIES.find(x => x.code === targetCountry) || COUNTRIES[0];
+  document.getElementById('claimSpotNum').textContent = String(targetSpotNum).padStart(4, '0');
+  document.getElementById('claimCountryBadge').textContent = `${c.flag} ${c.code}`;
+}
+function selectTier(tier) {
+  selectedTier = tier;
+  ['spark', 'horizon', 'eternity'].forEach(t => { const el = document.getElementById('opt-' + t); if (el) el.classList.toggle('sel', t === tier); });
+  const info = TIER_INFO[tier];
+  document.getElementById('charMax').textContent = info.max;
+  document.getElementById('fMsg').maxLength = info.max;
+  document.getElementById('payTotal').textContent = `$${info.price.toFixed(2)} USD`;
+
+  const allowVisual = tier === 'horizon' || tier === 'eternity';
+  const allowAudio = tier === 'eternity';
+  const slotVisual = document.getElementById('slotVisual');
+  const slotAudio = document.getElementById('slotAudio');
+  const badgeVisual = document.getElementById('badgeVisual');
+  const badgeAudio = document.getElementById('badgeAudio');
+  const imgInput = document.getElementById('fMediaImg');
+  const audInput = document.getElementById('fMediaAudio');
+  const recBtn = document.getElementById('recBtn');
+  const ruleLbl = document.getElementById('mediaTierRule');
+  const hintLbl = document.getElementById('mediaTierHint');
+
+  if (slotVisual) slotVisual.className = `media-slot ${allowVisual ? 'unlocked' : 'locked'}`;
+  if (slotAudio) slotAudio.className = `media-slot ${allowAudio ? 'unlocked' : 'locked'}`;
+  if (badgeVisual) { badgeVisual.className = allowVisual ? 'media-badge-open' : 'media-badge-lock'; badgeVisual.textContent = allowVisual ? 'UNLOCKED' : 'HORIZON+'; }
+  if (badgeAudio) { badgeAudio.className = allowAudio ? 'media-badge-open' : 'media-badge-lock'; badgeAudio.textContent = allowAudio ? 'UNLOCKED' : 'ETERNITY'; }
+  if (imgInput) imgInput.disabled = !allowVisual;
+  if (audInput) audInput.disabled = !allowAudio;
+  if (recBtn) recBtn.disabled = !allowAudio;
+
+  if (!allowVisual) clearMediaImage();
+  if (!allowAudio) {
+    stopMicCapture(true);
+    clearMediaAudio();
+  }
+
+  if (ruleLbl && hintLbl) {
+    if (tier === 'spark') {
+      ruleLbl.textContent = 'LOCKED ON SPARK';
+      hintLbl.innerHTML = 'Spark ($1) supports text only. Upgrade to <b>HORIZON ($2)</b> for Picture/GIF or <b>ETERNITY ($3)</b> for Picture/GIF + Audio.';
+    } else if (tier === 'horizon') {
+      ruleLbl.textContent = 'VISUAL UNLOCKED (PIC / GIF)';
+      hintLbl.innerHTML = 'Horizon ($2) unlocks <b>1 Picture or Animated GIF</b>. Upgrade to <b>ETERNITY ($3)</b> to also attach Audio or 10.0s Voice.';
+    } else {
+      ruleLbl.textContent = 'FULL PAYLOAD UNLOCKED (PIC/GIF + AUDIO)';
+      hintLbl.innerHTML = 'Eternity ($3) unlocks <b>Picture/Animated GIF + Audio File or strict 10.0s Voice Note</b> inside your Galactic Armor Plate.';
+    }
+  }
+  updateChars();
+}
+function updateChars() { document.getElementById('charCount').textContent = document.getElementById('fMsg').value.length; }
+
+function handleImageUpload(input) {
+  const file = input.files && input.files[0];
+  const st = document.getElementById('imgFileStatus');
+  const thumb = document.getElementById('imgPreviewThumb');
+  const clr = document.getElementById('clearImgBtn');
+  if (!file) return;
+  if (file.type === 'image/gif') {
+    const maxGifBytes = 1572864;
+    if (file.size > maxGifBytes) {
+      st.textContent = 'GIF exceeds 1.5MB limit. Choose a smaller GIF.';
+      input.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const dataUrl = ev.target.result;
+      const kb = Math.round(file.size / 1024);
+      if (file.size > 460000) {
+        const snapImg = new Image();
+        snapImg.onload = () => {
+          const maxDim = 420;
+          let w = snapImg.width || 300, h = snapImg.height || 300;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(snapImg, 0, 0, w, h);
+          pendingImgData = canvas.toDataURL('image/jpeg', 0.78);
+          pendingImgType = 'GIF_SNAP';
+          thumb.src = pendingImgData; thumb.style.display = 'block';
+          clr.style.display = 'inline-flex';
+          st.textContent = `GIF (${kb}KB) — FULL-CARD SNAPSHOT READY`;
+        };
+        snapImg.src = dataUrl;
+      } else {
+        pendingImgData = dataUrl;
+        pendingImgType = 'GIF';
+        thumb.src = pendingImgData; thumb.style.display = 'block';
+        clr.style.display = 'inline-flex';
+        st.textContent = `GIF READY (${kb}KB)`;
+      }
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 420;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      pendingImgData = canvas.toDataURL('image/jpeg', 0.78);
+      pendingImgType = 'PIC';
+      thumb.src = pendingImgData; thumb.style.display = 'block';
+      clr.style.display = 'inline-flex';
+      st.textContent = `IMAGE OPTIMIZED (${w}x${h}px)`;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearMediaImage() {
+  pendingImgData = ''; pendingImgType = '';
+  const inp = document.getElementById('fMediaImg'); if (inp) inp.value = '';
+  const thumb = document.getElementById('imgPreviewThumb'); if (thumb) { thumb.src = ''; thumb.style.display = 'none'; }
+  const clr = document.getElementById('clearImgBtn'); if (clr) clr.style.display = 'none';
+  const st = document.getElementById('imgFileStatus'); if (st) st.textContent = 'PNG, JPG, WEBP (auto-compressed) or GIF (≤1.5MB)';
+}
+
+function handleAudioUpload(input) {
+  stopMicCapture(true);
+  const file = input.files && input.files[0];
+  const st = document.getElementById('audStatus');
+  const player = document.getElementById('audioPreviewPlayer');
+  const clr = document.getElementById('clearAudioBtn');
+  if (!file) return;
+  if (file.size > 460000) {
+    st.textContent = 'Audio exceeds 450KB limit. Use a shorter clip or 10.0s Mic.';
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    pendingAudioData = ev.target.result;
+    pendingAudioName = file.name.slice(0, 14).toUpperCase();
+    player.src = pendingAudioData; player.style.display = 'block';
+    clr.style.display = 'inline-flex';
+    st.textContent = `AUDIO READY (${Math.round(file.size / 1024)}KB)`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function getSupportedAudioMime() {
+  if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+  for (const m of candidates) {
+    if (MediaRecorder.isTypeSupported(m)) return m;
+  }
+  return '';
+}
+
+async function toggleMicRecord() {
+  const btn = document.getElementById('recBtn');
+  const st = document.getElementById('audStatus');
+  const player = document.getElementById('audioPreviewPlayer');
+  const clr = document.getElementById('clearAudioBtn');
+
+  if (selectedTier !== 'eternity') {
+    if (st) st.textContent = 'Voice recording is locked on Spark & Horizon. Select ETERNITY ($3).';
+    return;
+  }
+
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    stopMicCapture(false);
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+    st.textContent = 'Mic API blocked in this embed frame — use Choose File above to upload an audio clip.';
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+    activeMicStream = stream;
+    recChunks = [];
+    recStartMs = performance.now();
+
+    const mimeType = getSupportedAudioMime();
+    const recOpts = { audioBitsPerSecond: 48000 };
+    if (mimeType) recOpts.mimeType = mimeType;
+
+    mediaRecorder = new MediaRecorder(stream, recOpts);
+    mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      clearInterval(recInterval);
+      clearTimeout(recHardStopTimeout);
+      recInterval = null;
+      recHardStopTimeout = null;
+      if (activeMicStream) {
+        activeMicStream.getTracks().forEach(t => t.stop());
+        activeMicStream = null;
+      }
+      btn.classList.remove('recording');
+      btn.textContent = '● RECORD 10s VOICE NOTE';
+
+      const elapsedSec = Math.min(10.0, Math.max(0.2, (performance.now() - recStartMs) / 1000));
+      const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || mimeType || 'audio/webm' });
+      if (blob.size > 460000) {
+        st.textContent = 'Recording exceeded 450KB cap — try a slightly shorter voice note.';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        pendingAudioData = ev.target.result;
+        pendingAudioName = `VOICE_${elapsedSec.toFixed(1)}S.LOG`;
+        player.src = pendingAudioData;
+        player.style.display = 'block';
+        clr.style.display = 'inline-flex';
+        st.textContent = `VOICE SEALED (${elapsedSec.toFixed(1)}s / 10.0s MAX • ${Math.round(blob.size / 1024)}KB)`;
+      };
+      reader.readAsDataURL(blob);
+    };
+
+    mediaRecorder.start(250);
+    btn.classList.add('recording');
+    btn.textContent = '■ STOP RECORDING (10.0s LEFT)';
+    st.textContent = 'RECORDING LIVE — STRICT 10.0s AUTO-CUTOFF ACTIVE...';
+
+    recInterval = setInterval(() => {
+      const elapsed = (performance.now() - recStartMs) / 1000;
+      const left = Math.max(0, 10 - elapsed);
+      btn.textContent = `■ STOP RECORDING (${left.toFixed(1)}s LEFT)`;
+      st.textContent = `CAPTURING AUDIO: ${Math.min(10, elapsed).toFixed(1)}s / 10.0s MAX`;
+      if (elapsed >= 10 && mediaRecorder && mediaRecorder.state === 'recording') {
+        stopMicCapture(false);
+      }
+    }, 100);
+
+    recHardStopTimeout = setTimeout(() => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        stopMicCapture(false);
+      }
+    }, 10000);
+  } catch (err) {
+    stopMicCapture(true);
+    const isBlockedFrame = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+    st.textContent = isBlockedFrame
+      ? 'Mic blocked by iframe or browser permission — allow mic or use Choose File above.'
+      : 'No microphone detected — use Choose File above to upload an audio file.';
+  }
+}
+
+function clearMediaAudio() {
+  stopMicCapture(true);
+  pendingAudioData = ''; pendingAudioName = '';
+  const inp = document.getElementById('fMediaAudio'); if (inp) inp.value = '';
+  const player = document.getElementById('audioPreviewPlayer'); if (player) { player.pause(); player.src = ''; player.style.display = 'none'; }
+  const clr = document.getElementById('clearAudioBtn'); if (clr) clr.style.display = 'none';
+  const st = document.getElementById('audStatus'); if (st) st.textContent = 'MP3/WAV/OGG (≤450KB) or strict 10.0s Mic Capture';
+}
+
+function rollWeightedBg() {
+  const total = BGS.reduce((a, b) => a + b.rate, 0);
+  let r = Math.random() * total;
+  for (const b of BGS) { r -= b.rate; if (r <= 0) return b.id; }
+  return 0;
+}
+
+function finalizeSeal(txId = 'LOCAL-VAULT') {
+  stopMicCapture(false);
+  const name = (document.getElementById('fName').value || '').trim() || 'SOVEREIGN_AGENT';
+  const city = (document.getElementById('fCity').value || '').trim();
+  const msg  = (document.getElementById('fMsg').value || '').trim() || 'Sealed inside KAPSULON.';
+  const record = {
+    num: targetSpotNum,
+    country: targetCountry,
+    tier: selectedTier,
+    name,
+    city,
+    msg,
+    mediaImg: (selectedTier === 'horizon' || selectedTier === 'eternity') ? pendingImgData : '',
+    mediaAudio: selectedTier === 'eternity' ? pendingAudioData : '',
+    mediaAudioName: selectedTier === 'eternity' ? pendingAudioName : '',
+    bgId: rollWeightedBg(),
+    sealedAt: Date.now(),
+    likes: 0,
+    dislikes: 0,
+    views: 1,
+    txId
+  };
+  vaults[targetCountry][targetSpotNum - 1] = record;
+  persistVaultState();
+  activeCountry = targetCountry;
+  page = Math.ceil(targetSpotNum / 100);
+  if (isFirebaseReady && db && firestoreHelpers) {
+    firestoreHelpers.setDoc(firestoreHelpers.doc(db, FIRESTORE_COLLECTION, `${targetCountry}_${targetSpotNum}`), record).catch(() => {});
+  }
+  updateStats(); renderRankings(); renderGrid(); closeClaim(); openInspect(record, true);
+}
+
+function renderPayPalCheckout() {
+  const container = document.getElementById('paypal-button-container');
+  const statusEl = document.getElementById('payStatus');
+  if (!container) return;
+  if (window.paypal && typeof window.paypal.Buttons === 'function') {
+    container.innerHTML = '';
+    try {
+      window.paypal.Buttons({
+        style: { layout:'horizontal', color:'black', shape:'rect', label:'pay', tagline:false },
+        createOrder: (d, actions) => actions.order.create({ purchase_units:[{ description:`KAPSULON ${targetCountry} #${targetSpotNum}`, amount:{ value:TIER_INFO[selectedTier].price.toFixed(2) } }] }),
+        onApprove: (d, actions) => actions.order.capture().then(det => finalizeSeal(det.id || 'PAYPAL-VERIFIED')),
+        onError: () => {
+          if (statusEl) statusEl.textContent = 'Sandbox fallback active — authorize seal below.';
+          container.innerHTML = `<button type="button" class="btn primary" style="width:100%;justify-content:center" onclick="finalizeSeal('DIRECT-VAULT-SEAL')">AUTHORIZE &amp; SEAL LOCKER NOW &raquo;</button>`;
+        }
+      }).render('#paypal-button-container');
+    } catch (e) {
+      container.innerHTML = `<button type="button" class="btn primary" style="width:100%;justify-content:center" onclick="finalizeSeal('DIRECT-VAULT-SEAL')">AUTHORIZE &amp; SEAL LOCKER NOW &raquo;</button>`;
+    }
+  } else {
+    container.innerHTML = `<button type="button" class="btn primary" style="width:100%;justify-content:center" onclick="finalizeSeal('DIRECT-VAULT-SEAL')">AUTHORIZE &amp; SEAL LOCKER NOW &raquo;</button>`;
+  }
+}
+
+async function initFirebaseSync() {
+  const badge = document.getElementById('dbStatus');
+  try {
+    const [{ initializeApp }, firestoreMod] = await Promise.all([
+      import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+    ]);
+    const app = initializeApp({ projectId:'kapsulonvault', authDomain:'kapsulonvault.firebaseapp.com' });
+    db = firestoreMod.getFirestore(app);
+    firestoreHelpers = firestoreMod;
+    isFirebaseReady = true;
+    const snap = await firestoreMod.getDocs(firestoreMod.collection(db, FIRESTORE_COLLECTION));
+    if (!snap.empty) {
+      snap.forEach(d => {
+        const raw = d.data() || {};
+        const cc = raw.country || raw.countryCode;
+        const num = Number(raw.num || raw.spotNum);
+        if (cc && vaults[cc] && num >= 1 && num <= SPOTS_PER_COUNTRY) {
+          vaults[cc][num - 1] = {
+            num,
+            country: cc,
+            tier: raw.tier || 'spark',
+            name: raw.name || 'HOLDER',
+            city: raw.city || '',
+            msg: raw.msg || '',
+            bgId: typeof raw.bgId === 'number' ? raw.bgId : (typeof raw.bgIndex === 'number' ? raw.bgIndex : 0),
+            sealedAt: Number(raw.sealedAt) || 0,
+            likes: Math.max(0, Number(raw.likes) || 0),
+            dislikes: Math.max(0, Number(raw.dislikes) || 0),
+            views: Math.max(0, Number(raw.views) || 0),
+            mediaImg: raw.mediaImg || '',
+            mediaAudio: raw.mediaAudio || '',
+            mediaAudioName: raw.mediaAudioName || ''
+          };
+        }
+      });
+      persistVaultState();
+    }
+    if (badge) badge.textContent = 'SYNC // LIVE CLOUD';
+    updateStats(); renderRankings(); renderGrid();
+  } catch (e) {
+    if (badge) badge.textContent = 'ZERO // LOCAL VAULT';
+  }
+}
+
+setInterval(() => {
+  document.querySelectorAll('.js-lb-timer').forEach(el => { const s = Number(el.dataset.sealed); if (s) el.textContent = getProgression(s).timerStr; });
+  if (cur && document.getElementById('cardModal').classList.contains('open')) {
+    const p = getProgression(cur.sealedAt);
+    document.querySelectorAll('.js-live-timer').forEach(el => el.textContent = p.timerStr);
+    document.querySelectorAll('.js-live-lv').forEach(el => el.textContent = p.epochStr);
+    document.querySelectorAll('.js-live-rank').forEach(el => el.textContent = `${p.epochStr} // ${p.rank}`);
+    document.querySelectorAll('.js-live-xp').forEach(el => el.style.width = p.xpPct + '%');
+  }
+}, 1000);
+
+window.addEventListener('DOMContentLoaded', () => {
+  updateStats(); renderRankings(); renderCollectibles(); renderGrid(); initFirebaseSync();
+  const host = location.hostname || '';
+  const isLiveHosting = (location.protocol === 'https:' || location.protocol === 'http:') && host && !host.includes('usercontent.goog') && !host.includes('localhost') && !host.includes('127.0.0.1');
+  if (isLiveHosting && PAYPAL_CLIENT_ID) {
+    const s = document.createElement('script');
+    s.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(PAYPAL_CLIENT_ID)}&currency=USD`;
+    s.async = true;
+    document.head.appendChild(s);
+  }
+});
+</script>
+</body>
+</html>
