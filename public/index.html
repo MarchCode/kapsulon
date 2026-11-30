@@ -1711,7 +1711,15 @@ function rollWeightedBg() {
   return 0;
 }
 
-function finalizeSeal(txId = 'LOCAL-VAULT') {
+function finalizeSeal(txProof) {
+  const orderId = typeof txProof === "string"
+    ? txProof.trim()
+    : (txProof && typeof txProof.id === "string" ? txProof.id.trim() : "");
+  const invalidIds = new Set(["", "LOCAL-VAULT", "BLOCKED", "PAYPAL-VERIFIED", "TEST-CONSOLE"]);
+  if (!orderId || invalidIds.has(orderId.toUpperCase()) || orderId.length < 6) {
+    console.warn("Blocked unauthorized seal attempt: valid PayPal order ID required.");
+    return false;
+  }
   stopMicCapture(false);
   const name = (document.getElementById('fName').value || '').trim() || 'SOVEREIGN_AGENT';
   const city = (document.getElementById('fCity').value || '').trim();
@@ -1723,6 +1731,7 @@ function finalizeSeal(txId = 'LOCAL-VAULT') {
     name,
     city,
     msg,
+    paypalOrderId: orderId,
     mediaImg: (selectedTier === 'horizon' || selectedTier === 'eternity') ? pendingImgData : '',
     mediaAudio: selectedTier === 'eternity' ? pendingAudioData : '',
     mediaAudioName: selectedTier === 'eternity' ? pendingAudioName : '',
@@ -1731,16 +1740,25 @@ function finalizeSeal(txId = 'LOCAL-VAULT') {
     likes: 0,
     dislikes: 0,
     views: 1,
-    txId
   };
+  if (!vaults[targetCountry]) vaults[targetCountry] = Array(SPOTS_PER_COUNTRY).fill(null);
+  if (vaults[targetCountry][targetSpotNum - 1]) {
+    console.warn("Locker already sealed.");
+    return false;
+  }
   vaults[targetCountry][targetSpotNum - 1] = record;
   persistVaultState();
-  activeCountry = targetCountry;
-  page = Math.ceil(targetSpotNum / 100);
   if (isFirebaseReady && db && firestoreHelpers) {
-    firestoreHelpers.setDoc(firestoreHelpers.doc(db, FIRESTORE_COLLECTION, `${targetCountry}_${targetSpotNum}`), record).catch(() => {});
+    const docKey = `${targetCountry}_${String(targetSpotNum).padStart(4, '0')}`;
+    firestoreHelpers.setDoc(firestoreHelpers.doc(db, FIRESTORE_COLLECTION, docKey), record).catch(() => {});
   }
-  updateStats(); renderRankings(); renderGrid(); closeClaim(); openInspect(record, true);
+  closeClaim();
+  updateStats();
+  renderCountryBar();
+  renderGrid();
+  renderRankings();
+  openInspect(record, true);
+  return true;
 }
 
 function renderPayPalCheckout() {
@@ -1753,17 +1771,23 @@ function renderPayPalCheckout() {
       window.paypal.Buttons({
         style: { layout:'horizontal', color:'black', shape:'rect', label:'pay', tagline:false },
         createOrder: (d, actions) => actions.order.create({ purchase_units:[{ description:`KAPSULON ${targetCountry} #${targetSpotNum}`, amount:{ value:TIER_INFO[selectedTier].price.toFixed(2) } }] }),
-        onApprove: (d, actions) => actions.order.capture().then(det => finalizeSeal(det.id || 'PAYPAL-VERIFIED')),
+        onApprove: (d, actions) => actions.order.capture().then(det => {
+          if (det && det.status === 'COMPLETED' && det.id) {
+            return finalizeSeal(det.id);
+          }
+          if (statusEl) statusEl.textContent = 'Payment not completed.';
+          return false;
+        }),
         onError: () => {
-          if (statusEl) statusEl.textContent = 'Sandbox fallback active — authorize seal below.';
-          container.innerHTML = `<button type="button" class="btn primary" style="width:100%;justify-content:center" onclick="finalizeSeal('DIRECT-VAULT-SEAL')">AUTHORIZE &amp; SEAL LOCKER NOW &raquo;</button>`;
+          if (statusEl) statusEl.textContent = 'PayPal checkout required to seal locker.';
+          container.innerHTML = ``;
         }
       }).render('#paypal-button-container');
     } catch (e) {
-      container.innerHTML = `<button type="button" class="btn primary" style="width:100%;justify-content:center" onclick="finalizeSeal('DIRECT-VAULT-SEAL')">AUTHORIZE &amp; SEAL LOCKER NOW &raquo;</button>`;
+      container.innerHTML = ``;
     }
   } else {
-    container.innerHTML = `<button type="button" class="btn primary" style="width:100%;justify-content:center" onclick="finalizeSeal('DIRECT-VAULT-SEAL')">AUTHORIZE &amp; SEAL LOCKER NOW &raquo;</button>`;
+    container.innerHTML = ``;
   }
 }
 
