@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    match /capsules/{capsuleId} {
+      allow read: if true;
+      allow create, delete: if false;
+
+      allow update: if (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'dislikes'])
+          && request.resource.data.likes is int
+          && request.resource.data.dislikes is int
+          && request.resource.data.likes >= 0
+          && request.resource.data.dislikes >= 0
+          && math.abs(request.resource.data.likes - resource.data.likes) <= 1
+          && math.abs(request.resource.data.dislikes - resource.data.dislikes) <= 1
+        ) || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+          && request.resource.data.views is int
+          && request.resource.data.views == resource.data.views + 1
+        );
+
+      match /private/{docId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /capsule_secrets/{docId} {
+      allow read, write: if false;
+    }
+
+    match /usedOrders/{orderId} {
+      allow read, write: if false;
+    }
+
+    match /relay_ratelimits/{uid} {
+      allow read, write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /trade_offers/{offerId} {
+      allow read: if true;
+      allow create, update, delete: if false;
+    }
+
+    match /trade_history/{logId} {
+      allow read: if true;
+      allow create, update, delete: if false;
+    }
+
+    match /blog_posts/{postId} {
+      allow read: if true;
+      allow create, delete: if false;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && request.resource.data.likes is int
+        && request.resource.data.likes == resource.data.likes + 1;
+    }
+
+    match /global_chat/{msgId} {
+      allow read: if true;
+      allow create, update: if false;
+      allow delete: if resource.data.expiresAt <= request.time.toMillis();
+    }
+  }
+}
