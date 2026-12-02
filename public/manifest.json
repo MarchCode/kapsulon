@@ -1,0 +1,19 @@
+{
+  "name": "KAPSULON — Cyber-Industrial Vault",
+  "short_name": "KAPSULON",
+  "description": "Preserve your legacy in an armored digital vault across 10 national sectors.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

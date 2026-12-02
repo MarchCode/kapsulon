@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.web.kapsulonvault.twa",
+    "sha256_cert_fingerprints": ["5E:74:70:47:41:67:91:95:8D:AB:2D:52:22:F1:A9:B1:B5:AD:4C:A8:F9:CA:03:C9:74:61:16:AA:AF:1B:D3:14"]
+  }
+}]
